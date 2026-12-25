@@ -1,0 +1,2447 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>কার্ড শপ - Admin Panel</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+
+
+<!-- Firebase v8 SDK -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+<style>
+body { background: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; }
+
+/* Premium Button Animations */
+button {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 0.22s ease,
+              color 0.22s ease,
+              border-color 0.22s ease;
+  will-change: transform, box-shadow;
+}
+button::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(120deg, transparent, rgba(255,255,255,0.38), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.35);
+}
+button:hover::after {
+  left: 140%;
+}
+button:active {
+  transform: translateY(0) scale(0.96);
+  box-shadow: 0 3px 8px -3px rgba(15, 23, 42, 0.25);
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Admin Login Overlay */
+#admin-login-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #081b29;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+#admin-login-overlay.hidden {
+  display: none;
+}
+.admin-login-card {
+  width: 100%;
+  max-width: 390px;
+  background: #081b29;
+  border: 2px solid #0ef;
+  border-radius: 18px;
+  box-shadow: 0 0 28px rgba(0, 238, 255, 0.35);
+  padding: 34px 28px;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+}
+.admin-login-card::before {
+  content: "";
+  position: absolute;
+  top: -60px;
+  right: -60px;
+  width: 160px;
+  height: 160px;
+  background: linear-gradient(45deg, #081b29, #0ef);
+  opacity: 0.22;
+  transform: rotate(25deg);
+  border-radius: 16px;
+  pointer-events: none;
+}
+.admin-login-input-wrap {
+  position: relative;
+  margin-top: 18px;
+}
+.admin-login-input-wrap input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid rgba(255,255,255,0.65);
+  padding: 10px 34px 10px 2px;
+  font-size: 14px;
+  color: #fff;
+  outline: none;
+  transition: border-color 0.25s ease;
+}
+.admin-login-input-wrap input:focus {
+  border-bottom-color: #0ef;
+}
+.admin-login-input-wrap label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0ef;
+  margin-bottom: 2px;
+  letter-spacing: 0.3px;
+}
+.admin-login-input-wrap i.field-icon {
+  position: absolute;
+  right: 6px;
+  bottom: 12px;
+  color: rgba(255,255,255,0.75);
+  font-size: 14px;
+}
+.admin-login-btn {
+  width: 100%;
+  margin-top: 26px;
+  height: 44px;
+  border-radius: 9999px;
+  border: 2px solid #0ef;
+  background: linear-gradient(90deg, #081b29, #0ef, #081b29);
+  background-size: 200% auto;
+  color: #fff;
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.4px;
+  transition: background-position 0.4s ease, transform 0.2s ease, box-shadow 0.25s ease;
+}
+.admin-login-btn:hover {
+  background-position: right center;
+  box-shadow: 0 0 18px rgba(0, 238, 255, 0.55);
+}
+@keyframes adminShake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-8px); }
+  40%, 80% { transform: translateX(8px); }
+}
+.admin-shake {
+  animation: adminShake 0.35s ease;
+}
+</style>
+
+<style id="cpbd-admin-extra-style">
+  #cpbd-admin-extra-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 10060;
+    background: rgba(15, 23, 42, 0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+  #cpbd-admin-extra-modal.open { display: flex; }
+  .cpbd-ae-card {
+    width: 100%;
+    max-width: 680px;
+    max-height: 88vh;
+    overflow-y: auto;
+    border-radius: 20px;
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    padding: 18px;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  .cpbd-ae-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .cpbd-ae-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .cpbd-ae-tab {
+    padding: 7px 11px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .cpbd-ae-tab.active {
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    color: #fff;
+    border-color: transparent;
+  }
+  .cpbd-ae-pane { display: none; }
+  .cpbd-ae-pane.active { display: block; }
+  .cpbd-ae-input, .cpbd-ae-select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 9px 11px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    font-size: 13px;
+    margin-bottom: 8px;
+  }
+  .cpbd-ae-btn {
+    padding: 9px 14px;
+    border-radius: 10px;
+    border: none;
+    background: #2563eb;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .cpbd-ae-btn.green { background: #16a34a; }
+  .cpbd-ae-btn.red { background: #dc2626; }
+  .cpbd-ae-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px;
+    border-radius: 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+  #cpbd-ae-toast {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10120;
+    padding: 10px 16px;
+    border-radius: 12px;
+    background: #0f172a;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    display: none;
+    box-shadow: 0 10px 25px rgba(0,0,0,.3);
+  }
+</style>
+
+</head>
+<body class="p-4 sm:p-8 max-w-4xl mx-auto space-y-6">
+
+<!-- Admin Login Overlay -->
+<div id="admin-login-overlay">
+  <div class="admin-login-card" id="admin-login-card">
+    <div class="text-center mb-6 relative z-10">
+      <div class="w-14 h-14 mx-auto rounded-2xl border-2 border-[#0ef] flex items-center justify-center text-[#0ef] text-2xl mb-3 shadow-[0_0_16px_rgba(0,238,255,0.3)]">
+        <i class="fa-solid fa-user-shield"></i>
+      </div>
+      <h2 class="text-2xl font-black tracking-wide">Admin Login</h2>
+      <p class="text-xs text-slate-300 mt-1">অ্যাডমিন প্যানেলে প্রবেশ করতে লগইন করুন</p>
+    </div>
+
+    <form onsubmit="handleAdminLogin(event)" class="relative z-10" autocomplete="off">
+      <div class="admin-login-input-wrap">
+        <label for="admin-login-user">Username</label>
+        <input id="admin-login-user" type="text" placeholder="Username লিখুন" required>
+        <i class="fa-solid fa-user field-icon"></i>
+      </div>
+
+      <div class="admin-login-input-wrap">
+        <label for="admin-login-pass">Password</label>
+        <input id="admin-login-pass" type="password" placeholder="Password লিখুন" required>
+        <i class="fa-solid fa-eye field-icon cursor-pointer" id="admin-pass-toggle" onclick="toggleAdminPassword()"></i>
+      </div>
+
+      <p id="admin-login-error" class="hidden text-xs font-bold text-rose-400 mt-3 text-center"></p>
+
+      <button type="submit" class="admin-login-btn">
+        <i class="fa-solid fa-right-to-bracket mr-1.5"></i> Login করুন
+      </button>
+    </form>
+  </div>
+</div>
+
+<div id="admin-main-content" class="hidden space-y-6">
+
+<header class="flex justify-between items-center bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+  <div>
+    <h1 class="text-xl font-black text-indigo-700"><i class="fa-solid fa-user-shield mr-2"></i>Admin Panel</h1>
+    <p class="text-xs text-gray-500">Card Shop Management</p>
+  </div>
+  <div class="flex items-center gap-2">
+    <button onclick="loadData()" class="bg-indigo-50 text-indigo-600 px-3 py-2.5 rounded-xl font-bold text-xs hover:bg-indigo-100 transition">
+      <i class="fa-solid fa-rotate-right mr-1"></i> রিফ্রেশ
+    </button>
+    <button onclick="adminLogout()" class="bg-red-50 text-red-600 px-3 py-2.5 rounded-xl font-bold text-xs hover:bg-red-100 transition">
+      <i class="fa-solid fa-right-from-bracket mr-1"></i> লগআউট
+    </button>
+  </div>
+</header>
+
+<!-- SECTION 1: ADD NEW CARD FORM -->
+<div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
+  <h2 class="text-sm font-black text-gray-800 mb-4 flex items-center gap-2">
+    <i class="fa-solid fa-plus-circle text-indigo-600"></i> নতুন কার্ড যুক্ত করুন
+  </h2>
+  
+  <form onsubmit="addNewCard(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+    <div class="sm:col-span-1">
+      <label class="text-[11px] font-bold text-gray-600">কার্ডের নাম</label>
+      <input id="input-card-name" type="text" placeholder="যেমন: গোল্ড ভিসা" required class="w-full border p-2 rounded-xl text-xs mt-1 font-semibold focus:outline-indigo-500">
+    </div>
+    <div class="sm:col-span-1">
+      <label class="text-[11px] font-bold text-gray-600">ক্যাটাগরি</label>
+      <select id="input-card-category" class="w-full border p-2 rounded-xl text-xs mt-1 font-semibold bg-white focus:outline-indigo-500">
+        <option value="visa">ভিসা (Visa)</option>
+        <option value="master">মাস্টারকার্ড (Mastercard)</option>
+        <option value="debit">ডেবিট কার্ড (Debit)</option>
+        <option value="credit">ক্রেডিট কার্ড (Credit)</option>
+        <option value="premium">প্রিমিয়াম (Premium)</option>
+      </select>
+    </div>
+    <div class="sm:col-span-1">
+      <label class="text-[11px] font-bold text-gray-600">মূল্য (৳)</label>
+      <input id="input-card-price" type="number" placeholder="500" required class="w-full border p-2 rounded-xl text-xs mt-1 font-semibold focus:outline-indigo-500">
+    </div>
+    <div class="sm:col-span-1 flex items-end">
+      <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl font-bold text-xs shadow-sm transition">
+        + এড করুন
+      </button>
+    </div>
+  </form>
+
+  <!-- LIST OF AVAILABLE CARDS -->
+  <div class="mt-5 pt-4 border-t border-gray-100">
+    <h3 class="text-xs font-bold text-gray-500 mb-3">বর্তমানে চালু থাকা কার্ডসমূহ</h3>
+    <div id="admin-cards-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div class="text-xs text-gray-400">লোডিং...</div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 2: ALL CARDS, PAYMENT & SUPPORT CONTROL PANEL -->
+<div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm space-y-5">
+  <div>
+    <h2 class="text-sm font-black text-gray-800 mb-3 flex items-center gap-2"><i class="fa-solid fa-sliders text-indigo-600"></i> পুরাতন/ডিফল্ট সকল কার্ড কন্ট্রোল (নাম, দাম ও চালু/বন্ধ)</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="p-3 rounded-xl border border-gray-200 bg-gray-50/70 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold text-indigo-600 uppercase">visa</span>
+          <label class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 cursor-pointer"><input id="toggle-card-visa" type="checkbox" checked class="accent-emerald-600"> চালু</label>
+        </div>
+        <input id="input-name-visa" type="text" value="ভিসা কার্ড" placeholder="কার্ডের নাম" class="w-full border bg-white p-1.5 rounded-lg text-xs font-bold">
+        <input id="input-price-visa" type="number" value="230" placeholder="দাম (৳)" class="w-full border bg-white p-1.5 rounded-lg text-xs font-bold text-indigo-700">
+      </div>
+      <div class="p-3 rounded-xl border border-gray-200 bg-gray-50/70 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold text-indigo-600 uppercase">master</span>
+          <label class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 cursor-pointer"><input id="toggle-card-master" type="checkbox" checked class="accent-emerald-600"> চালু</label>
+        </div>
+        <input id="input-name-master" type="text" value="মাস্টারকার্ড" placeholder="কার্ডের নাম" class="w-full border bg-white p-1.5 rounded-lg text-xs font-bold">
+        <input id="input-price-master" type="number" value="350" placeholder="দাম (৳)" class="w-full border bg-white p-1.5 rounded-lg text-xs font-bold text-indigo-700">
+      </div>
+      <div class="p-3 rounded-xl border border-gray-200 bg-gray-50/70 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold text-indigo-600 uppercase">debit</span>
+          <label class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 cursor-pointer"><input id="toggle-card-debit" type="checkbox" checked class="accent-emerald-600"> চালু</label>
+        </div>
+        <input id="input-name-debit" type="text" value="ডেবিট কার্ড" placeholder="কার্ডের নাম" class="w-full border bg-white p-1.5 rounded-lg text-xs font-bold">
+        <input id="input-price-debit" type="number" value="450" placeholder="দাম (৳)" class="w-full border bg-white p-1.5 rounded-lg text-xs font-bold text-indigo-700">
+      </div>
+      <div class="p-3 rounded-xl border border-gray-200 bg-gray-50/70 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold text-indigo-600 uppercase">credit</span>
+          <label class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 cursor-pointer"><input id="toggle-card-credit" type="checkbox" checked class="accent-emerald-600"> চালু</label>
+        </div>
+        <input id="input-name-credit" type="text" value="ক্রেডিট কার্ড" placeholder="কার্ডের নাম" class="w-full border bg-white p-1.5 rounded-lg text-xs font-bold">
+        <input id="input-price-credit" type="number" value="510" placeholder="দাম (৳)" class="w-full border bg-white p-1.5 rounded-lg text-xs font-bold text-indigo-700">
+      </div>
+      <div class="p-3 rounded-xl border border-gray-200 bg-gray-50/70 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold text-indigo-600 uppercase">premium1</span>
+          <label class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 cursor-pointer"><input id="toggle-card-premium1" type="checkbox" checked class="accent-emerald-600"> চালু</label>
+        </div>
+        <input id="input-name-premium1" type="text" value="Gold Premium" placeholder="কার্ডের নাম" class="w-full border bg-white p-1.5 rounded-lg text-xs font-bold">
+        <input id="input-price-premium1" type="number" value="650" placeholder="দাম (৳)" class="w-full border bg-white p-1.5 rounded-lg text-xs font-bold text-indigo-700">
+      </div>
+      <div class="p-3 rounded-xl border border-gray-200 bg-gray-50/70 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold text-indigo-600 uppercase">premium2</span>
+          <label class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 cursor-pointer"><input id="toggle-card-premium2" type="checkbox" checked class="accent-emerald-600"> চালু</label>
+        </div>
+        <input id="input-name-premium2" type="text" value="Royal Blue" placeholder="কার্ডের নাম" class="w-full border bg-white p-1.5 rounded-lg text-xs font-bold">
+        <input id="input-price-premium2" type="number" value="750" placeholder="দাম (৳)" class="w-full border bg-white p-1.5 rounded-lg text-xs font-bold text-indigo-700">
+      </div>
+      <div class="p-3 rounded-xl border border-gray-200 bg-gray-50/70 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold text-indigo-600 uppercase">premium3</span>
+          <label class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 cursor-pointer"><input id="toggle-card-premium3" type="checkbox" checked class="accent-emerald-600"> চালু</label>
+        </div>
+        <input id="input-name-premium3" type="text" value="Platinum Elite" placeholder="কার্ডের নাম" class="w-full border bg-white p-1.5 rounded-lg text-xs font-bold">
+        <input id="input-price-premium3" type="number" value="850" placeholder="দাম (৳)" class="w-full border bg-white p-1.5 rounded-lg text-xs font-bold text-indigo-700">
+      </div>
+      <div class="p-3 rounded-xl border border-gray-200 bg-gray-50/70 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold text-indigo-600 uppercase">premium4</span>
+          <label class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 cursor-pointer"><input id="toggle-card-premium4" type="checkbox" checked class="accent-emerald-600"> চালু</label>
+        </div>
+        <input id="input-name-premium4" type="text" value="Diamond Black" placeholder="কার্ডের নাম" class="w-full border bg-white p-1.5 rounded-lg text-xs font-bold">
+        <input id="input-price-premium4" type="number" value="950" placeholder="দাম (৳)" class="w-full border bg-white p-1.5 rounded-lg text-xs font-bold text-indigo-700">
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 gap-3 pt-4 border-t border-gray-100">
+    <div>
+      <label class="text-[11px] font-bold text-gray-600">সর্বনিম্ন ডিপোজিট (৳)</label>
+      <input id="input-min-deposit" type="number" class="w-full border p-2 rounded-xl text-xs mt-1 font-bold" placeholder="300">
+    </div>
+    <div>
+      <label class="text-[11px] font-bold text-gray-600">সর্বোচ্চ ডিপোজিট (৳)</label>
+      <input id="input-max-deposit" type="number" class="w-full border p-2 rounded-xl text-xs mt-1 font-bold" placeholder="25000">
+    </div>
+  </div>
+
+  <!-- Payment Options Control -->
+  <div class="pt-4 border-t border-gray-100">
+    <h3 class="text-sm font-black text-gray-800 mb-3 flex items-center gap-2"><i class="fa-solid fa-money-check-dollar text-pink-600"></i> পেমেন্ট অপশন কন্ট্রোল (bKash / Nagad)</h3>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="p-3 rounded-xl border border-pink-100 bg-pink-50/40">
+        <div class="flex items-center justify-between mb-1.5">
+          <label class="text-xs font-bold text-pink-700">bKash নম্বর</label>
+          <label class="inline-flex items-center gap-1 text-[11px] font-bold text-pink-700 cursor-pointer"><input id="toggle-bkash" type="checkbox" checked class="accent-pink-600"> চালু</label>
+        </div>
+        <input id="input-bkash-number" type="tel" value="01932302063" placeholder="01XXXXXXXXX" class="w-full border bg-white p-2 rounded-lg text-xs font-bold">
+      </div>
+      <div class="p-3 rounded-xl border border-orange-100 bg-orange-50/40">
+        <div class="flex items-center justify-between mb-1.5">
+          <label class="text-xs font-bold text-orange-700">Nagad নম্বর</label>
+          <label class="inline-flex items-center gap-1 text-[11px] font-bold text-orange-700 cursor-pointer"><input id="toggle-nagad" type="checkbox" checked class="accent-orange-600"> চালু</label>
+        </div>
+        <input id="input-nagad-number" type="tel" value="01932302063" placeholder="01XXXXXXXXX" class="w-full border bg-white p-2 rounded-lg text-xs font-bold">
+      </div>
+    </div>
+  </div>
+
+  <!-- Support WhatsApp Control -->
+  <div class="pt-4 border-t border-gray-100">
+    <h3 class="text-sm font-black text-gray-800 mb-3 flex items-center gap-2"><i class="fa-brands fa-whatsapp text-green-600 text-base"></i> Support WhatsApp কন্ট্রোল</h3>
+    <div class="p-3 rounded-xl border border-green-100 bg-green-50/40 flex flex-col sm:flex-row sm:items-center gap-3">
+      <div class="flex-1">
+        <label class="text-[11px] font-bold text-green-800">WhatsApp নম্বর (দেশের কোড ছাড়া বা 880সহ)</label>
+        <input id="input-whatsapp-number" type="tel" value="01932302063" placeholder="01932302063" class="w-full border bg-white p-2 rounded-lg text-xs mt-1 font-bold">
+      </div>
+      <label class="inline-flex items-center gap-2 text-xs font-bold text-green-800 cursor-pointer pt-2 sm:pt-4">
+        <input id="toggle-whatsapp" type="checkbox" checked class="accent-green-600 w-4 h-4"> Support WhatsApp চালু রাখুন
+      </label>
+    </div>
+  </div>
+
+  <!-- Top Notice Bar Control -->
+  <div class="pt-4 border-t border-gray-100">
+    <h3 class="text-sm font-black text-gray-800 mb-3 flex items-center gap-2"><i class="fa-solid fa-bullhorn text-indigo-600 text-base"></i> টপ নোটিশ বার কন্ট্রোল</h3>
+    <div class="p-3 rounded-xl border border-indigo-100 bg-indigo-50/40">
+      <label class="text-[11px] font-bold text-indigo-800">ইউজার অ্যাপের উপরের নোটিশ লেখা</label>
+      <input id="input-notice-text" type="text" value="কার্ড অর্ডার করার আগে পেমেন্ট ও TrxID সঠিকভাবে যাচাই করুন।" placeholder="এখানে নোটিশ লিখুন..." class="w-full border bg-white p-2 rounded-lg text-xs mt-1 font-bold">
+    </div>
+  </div>
+
+  <!-- Coupon Code Discount Control -->
+  <div class="pt-4 border-t border-gray-100">
+    <h3 class="text-sm font-black text-gray-800 mb-3 flex items-center gap-2"><i class="fa-solid fa-ticket text-purple-600 text-base"></i> কুপন কোড ডিসকাউন্ট কন্ট্রোল</h3>
+    <div class="p-3 rounded-xl border border-purple-100 bg-purple-50/40 space-y-2.5">
+      <label class="inline-flex items-center gap-2 text-xs font-bold text-purple-800 cursor-pointer">
+        <input id="toggle-coupon" type="checkbox" class="accent-purple-600 w-4 h-4"> কুপন ডিসকাউন্ট চালু রাখুন
+      </label>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div>
+          <label class="text-[11px] font-bold text-purple-800">কুপন কোড (যেমন: OFFER50)</label>
+          <input id="input-coupon-code" type="text" placeholder="OFFER50" class="w-full border bg-white p-2 rounded-lg text-xs mt-1 font-mono font-bold uppercase">
+        </div>
+        <div>
+          <label class="text-[11px] font-bold text-purple-800">ডিসকাউন্ট টাকা (৳)</label>
+          <input id="input-coupon-discount" type="number" min="0" value="0" placeholder="50" class="w-full border bg-white p-2 rounded-lg text-xs mt-1 font-bold">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Referral System Control -->
+  <div class="pt-4 border-t border-gray-100">
+    <h3 class="text-sm font-black text-gray-800 mb-3 flex items-center gap-2"><i class="fa-solid fa-gift text-amber-500 text-base"></i> রেফারেল সিস্টেম ও বোনাস কন্ট্রোল</h3>
+    <div class="p-3 rounded-xl border border-amber-200 bg-amber-50/40 space-y-2.5">
+      <div class="flex flex-wrap gap-4">
+        <label class="inline-flex items-center gap-2 text-xs font-bold text-amber-900 cursor-pointer">
+          <input id="toggle-referral" type="checkbox" checked class="accent-amber-600 w-4 h-4"> রেফারেল সিস্টেম চালু রাখুন
+        </label>
+        <label class="inline-flex items-center gap-2 text-xs font-bold text-amber-900 cursor-pointer">
+          <input id="toggle-ref-require-deposit" type="checkbox" checked class="accent-amber-600 w-4 h-4"> ট্রান্সফারে অন্তত ১টি Approved ডিপোজিট শর্ত
+        </label>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div>
+          <label class="text-[11px] font-bold text-amber-900">প্রতি সফল রেফারে বোনাস (USD $)</label>
+          <input id="input-referral-bonus-usd" type="number" step="0.5" min="0" value="4" placeholder="4" class="w-full border bg-white p-2 rounded-lg text-xs mt-1 font-bold">
+        </div>
+        <div class="flex items-end pb-1">
+          <p class="text-[11px] text-amber-800 leading-snug">কার্ড অর্ডার <b>Approved</b> হলেই রেফারকারীর আলাদা ওয়ালেটে বোনাস যোগ হবে (৪–৫ ডলার বা আপনার পছন্দমতো)।</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button onclick="saveSettings()" class="w-full bg-slate-800 hover:bg-slate-900 text-white py-2.5 rounded-xl font-bold text-xs shadow-sm transition">
+    <i class="fa-solid fa-floppy-disk mr-1"></i> সব সেটিংস আপডেট করুন
+  </button>
+</div>
+
+<!-- SECTION 3: STATS OVERVIEW -->
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+  <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
+    <span class="text-xs text-gray-500 block">মোট অর্ডার</span>
+    <b id="stat-total" class="text-xl text-gray-800">0</b>
+  </div>
+  <div class="bg-white p-4 rounded-2xl border border-amber-100 bg-amber-50/30 shadow-sm">
+    <span class="text-xs text-amber-600 block font-bold">পেন্ডিং অর্ডার</span>
+    <b id="stat-pending" class="text-xl text-amber-600">0</b>
+  </div>
+  <div class="bg-white p-4 rounded-2xl border border-green-100 bg-green-50/30 shadow-sm">
+    <span class="text-xs text-green-600 block font-bold">কমপ্লিট অর্ডার</span>
+    <b id="stat-approved" class="text-xl text-green-600">0</b>
+  </div>
+  <div class="bg-white p-4 rounded-2xl border border-indigo-100 bg-indigo-50/30 shadow-sm">
+    <span class="text-xs text-indigo-600 block font-bold">মোট ইউজার</span>
+    <b id="stat-users" class="text-xl text-indigo-700">0</b>
+  </div>
+</div>
+
+<!-- SECTION 4: ORDERS & DEPOSITS MANAGEMENT -->
+<div>
+  <div class="flex flex-wrap gap-2 mb-4">
+    <button id="tab-orders-btn" onclick="switchTab('orders')" class="bg-indigo-600 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-sm">
+      কার্ড অর্ডারসমূহ
+    </button>
+    <button id="tab-deposits-btn" onclick="switchTab('deposits')" class="bg-white text-gray-600 px-4 py-2 rounded-xl text-xs font-bold border border-gray-200">
+      ডিপোজিট রিকোয়েস্টসমূহ
+    </button>
+    <button id="tab-withdrawals-btn" onclick="switchTab('withdrawals')" class="bg-white text-gray-600 px-4 py-2 rounded-xl text-xs font-bold border border-gray-200">
+      উইথড্র রিকোয়েস্টসমূহ
+    </button>
+    <button id="tab-users-btn" onclick="switchTab('users')" class="bg-white text-gray-600 px-4 py-2 rounded-xl text-xs font-bold border border-gray-200">
+      ইউজারসমূহ
+    </button>
+    <button id="tab-digital-btn" onclick="switchTab('digital')" class="bg-white text-gray-600 px-4 py-2 rounded-xl text-xs font-bold border border-gray-200">
+      AI Subscription
+    </button>
+    <button id="tab-ff-btn" onclick="switchTab('ff')" class="bg-white text-gray-600 px-4 py-2 rounded-xl text-xs font-bold border border-gray-200">
+      FF Top Up
+    </button>
+        <button type="button" id="admin-tab-all-service" onclick="cpbdAeOpen()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-sm hover:opacity-95 transition whitespace-nowrap">⚙️ All Service</button>
+  </div>
+
+  <!-- Card Orders Section -->
+  <section id="section-orders" class="space-y-4">
+    <div id="admin-orders-list" class="space-y-3">
+      <div class="text-center py-8 text-gray-400 text-xs bg-white rounded-2xl border">ডাটা লোড হচ্ছে...</div>
+    </div>
+  </section>
+
+  <!-- Deposits Section -->
+  <section id="section-deposits" class="space-y-4 hidden">
+    <div class="bg-cyan-50/60 border border-cyan-200 rounded-2xl p-4 space-y-2.5">
+      <h3 class="text-sm font-black text-cyan-900 flex items-center gap-2"><i class="fa-solid fa-wallet text-cyan-600"></i> মেইন ওয়ালেট ডিপোজিট রিকোয়েস্ট</h3>
+      <div id="admin-wallet-deposits-list" class="space-y-2.5">
+        <div class="text-center py-4 text-gray-500 text-xs bg-white rounded-xl border">এখনো কোনো ওয়ালেট ডিপোজিট নেই।</div>
+      </div>
+    </div>
+    <h3 class="text-xs font-black text-gray-600 uppercase tracking-wide pt-1">কার্ড ডিপোজিট রিকোয়েস্ট</h3>
+    <div id="admin-deposits-list" class="space-y-3">
+      <div class="text-center py-8 text-gray-400 text-xs bg-white rounded-2xl border">ডাটা লোড হচ্ছে...</div>
+    </div>
+  </section>
+  <section id="section-withdrawals" class="space-y-4 hidden">
+    <div id="admin-withdrawals-list" class="space-y-3">
+      <div class="text-center py-8 text-gray-400 text-xs bg-white rounded-2xl border">ডাটা লোড হচ্ছে...</div>
+    </div>
+  </section>
+  <section id="section-users" class="space-y-4 hidden">
+    <div id="admin-users-list" class="space-y-3">
+      <div class="text-center py-8 text-gray-400 text-xs bg-white rounded-2xl border">ডাটা লোড হচ্ছে...</div>
+    </div>
+
+    <!-- Customer Reviews Management -->
+    <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm space-y-3 mt-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-black text-gray-900">কাস্টমার রিভিউ ম্যানেজমেন্ট</h3>
+          <p class="text-[11px] text-gray-500">আসল গ্রাহকদের জমা দেওয়া রিভিউ দেখুন, অপ্রয়োজনীয় রিভিউ ডিলিট করুন।</p>
+        </div>
+        <span id="admin-reviews-count" class="text-[11px] font-bold bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">0 রিভিউ</span>
+      </div>
+
+      <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <b class="text-xs text-emerald-900">গ্রাহকদের কাছ থেকে রিভিউ চাওয়ার রেডিমেড মেসেজ</b>
+          <button type="button" onclick="copyReviewInviteMsg()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg active:scale-95 transition">মেসেজ কপি করুন</button>
+        </div>
+        <p id="review-invite-template" class="text-[11px] text-emerald-900 leading-relaxed">আসসালামু আলাইকুম! আমাদের Card Pay BD সার্ভিসটি ব্যবহার করার জন্য ধন্যবাদ। আপনার অভিজ্ঞতা কেমন ছিল, অ্যাপের হোম পেজের নিচে 'কাস্টমার রিভিউ ও রেটিং' সেকশনে ২ লাইনে একটা রিভিউ ও স্টার রেটিং দিয়ে জানাবেন প্লিজ। আপনার মতামত আমাদের সার্ভিস আরও ভালো করতে সাহায্য করবে!</p>
+      </div>
+
+      <div id="admin-reviews-list" class="space-y-2">
+        <div class="text-center py-5 text-gray-400 text-xs border border-dashed rounded-xl">এখনো কোনো আসল রিভিউ জমা পড়েনি।</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Digital Shop Section -->
+  <section id="section-digital" class="space-y-4 hidden">
+    <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm space-y-3">
+      <div>
+        <h3 class="text-sm font-black text-gray-900">নতুন ডিজিটাল পণ্য যোগ করুন</h3>
+        <p class="text-[11px] text-gray-500">সাবস্ক্রিপশন, গিফট কার্ড, VPN, ডোমেইন বা সার্ভিস যোগ করলে সাথে সাথে ইউজার অ্যাপে লাইভ দেখাবে।</p>
+      </div>
+      <form onsubmit="addDigitalProductAdmin(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <input id="dig-adm-name" type="text" required placeholder="পণ্যের নাম (যেমন: Canva Pro)" class="border border-gray-300 rounded-xl px-3 py-2 text-xs">
+        <select id="dig-adm-cat" class="border border-gray-300 rounded-xl px-3 py-2 text-xs bg-white">
+          <option value="subscription">সাবস্ক্রিপশন ও প্রো টুলস</option>
+          <option value="giftcard">গিফট কার্ড ও গেমিং</option>
+          <option value="vpn">VPN সার্ভিস</option>
+          <option value="service">ডোমেইন, হোস্টিং ও সার্ভিস</option>
+        </select>
+        <input id="dig-adm-info" type="text" required placeholder="মেয়াদ/বিস্তারিত (যেমন: ১ মাস প্রাইভেট)" class="border border-gray-300 rounded-xl px-3 py-2 text-xs">
+        <input id="dig-adm-price" type="number" min="1" required placeholder="মূল্য (BDT)" class="border border-gray-300 rounded-xl px-3 py-2 text-xs">
+        <button type="submit" class="sm:col-span-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 rounded-xl active:scale-95 transition">+ পণ্য যোগ করুন</button>
+      </form>
+      <div id="admin-digital-products-list" class="space-y-2 pt-2 border-t border-gray-100">
+        <div class="text-center text-xs text-gray-400 py-3">কোনো কাস্টম পণ্য যোগ করা হয়নি (ডিফল্ট ৩২টি দেখানো হচ্ছে)।</div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-black text-gray-900">ডিজিটাল অর্ডারসমূহ</h3>
+        <span id="admin-digital-orders-count" class="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">0 অর্ডার</span>
+      </div>
+      <div id="admin-digital-orders-list" class="space-y-2.5">
+        <div class="text-center py-6 text-gray-400 text-xs border border-dashed rounded-xl">এখনো কোনো ডিজিটাল অর্ডার নেই।</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FF Top Up Section -->
+  <section id="section-ff" class="space-y-4 hidden">
+    <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm space-y-3">
+      <div>
+        <h3 class="text-sm font-black text-gray-900">নতুন Free Fire Diamond প্যাক যোগ করুন</h3>
+        <p class="text-[11px] text-gray-500">কাস্টম ডায়মন্ড প্যাক যোগ করলে ইউজার অ্যাপের <b>FF Top Up</b> ট্যাবে সাথে সাথে লাইভ দেখাবে।</p>
+      </div>
+      <form onsubmit="addFfPackAdmin(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <input id="ff-adm-name" type="text" required placeholder="প্যাক নাম (যেমন: 520 Diamonds)" class="border border-gray-300 rounded-xl px-3 py-2 text-xs">
+        <input id="ff-adm-label" type="text" required placeholder="শর্ট লেবেল (যেমন: 520 💎)" class="border border-gray-300 rounded-xl px-3 py-2 text-xs">
+        <input id="ff-adm-price" type="number" min="1" required placeholder="মূল্য (BDT)" class="border border-gray-300 rounded-xl px-3 py-2 text-xs">
+        <button type="submit" class="sm:col-span-3 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs py-2.5 rounded-xl active:scale-95 transition">+ ডায়মন্ড প্যাক যোগ করুন</button>
+      </form>
+      <div id="admin-ff-packs-list" class="space-y-2 pt-2 border-t border-gray-100">
+        <div class="text-center text-xs text-gray-400 py-3">কোনো কাস্টম প্যাক নেই (ডিফল্ট ৫৬টি দেখানো হচ্ছে)।</div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-black text-gray-900">FF Top Up Orders</h3>
+        <span id="admin-ff-orders-count" class="text-[11px] font-bold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">0 অর্ডার</span>
+      </div>
+      <div id="admin-ff-orders-list" class="space-y-2.5">
+        <div class="text-center py-6 text-gray-400 text-xs border border-dashed rounded-xl">এখনো কোনো FF Top Up অর্ডার নেই।</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+</div>
+
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyC63b1gWkOqFgvcyahbACchyjPA_0rBU8o",
+    authDomain: "my-card-wallat.firebaseapp.com",
+    databaseURL: "https://my-card-wallat-default-rtdb.firebaseio.com",
+    projectId: "my-card-wallat",
+    storageBucket: "my-card-wallat.firebasestorage.app",
+    messagingSenderId: "1014322860719",
+    appId: "1:1014322860719:web:37be5cda8a8a5701c4fa5a",
+    measurementId: "G-N88YJT26XN"
+  };
+
+  if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+  }
+  const db = firebase.database();
+
+  let rawData = {};
+  let rawUsers = [];
+  const BDT_PER_USD = 122;
+
+  function renderAdminCardsList(data) {
+    const container = document.getElementById("admin-cards-list");
+    if (!data || !Object.keys(data).length) {
+      container.innerHTML = '<div class="text-xs text-gray-400">কোনো নতুন কার্ড যোগ করা হয়নি।</div>';
+      return;
+    }
+    container.innerHTML = Object.keys(data).map(key => {
+      const c = data[key];
+      const isEnabled = c.enabled !== false;
+      return `
+        <div class="flex justify-between items-center p-2.5 ${isEnabled ? 'bg-gray-50 border-gray-200' : 'bg-red-50/40 border-red-200 opacity-75'} border rounded-xl text-xs gap-2">
+          <div class="min-w-0">
+            <span class="font-bold text-gray-800">${escapeAdminHtml(c.name)}</span>
+            <span class="uppercase bg-indigo-100 text-indigo-700 font-bold px-1.5 py-0.5 rounded text-[10px] ml-1">${escapeAdminHtml(c.category)}</span>
+            <div class="flex items-center gap-2 mt-0.5">
+              <span class="text-emerald-600 font-bold">৳ ${c.price}</span>
+              <span class="text-[10px] font-bold ${isEnabled ? 'text-emerald-700' : 'text-red-600'}">${isEnabled ? 'চালু' : 'বন্ধ'}</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button onclick="toggleCardStatus('${key}', ${isEnabled ? 'false' : 'true'})" title="${isEnabled ? 'বন্ধ করুন' : 'চালু করুন'}" class="${isEnabled ? 'text-amber-600 hover:bg-amber-50' : 'text-emerald-600 hover:bg-emerald-50'} p-1.5 rounded-lg">
+              <i class="fa-solid ${isEnabled ? 'fa-eye-slash' : 'fa-eye'}"></i>
+            </button>
+            <button onclick="editCard('${key}')" title="নাম ও দাম পরিবর্তন করুন" class="text-indigo-600 hover:bg-indigo-50 p-1.5 rounded-lg">
+              <i class="fa-solid fa-pen"></i>
+            </button>
+            <button onclick="deleteCard('${key}')" title="ডিলিট করুন" class="text-red-500 hover:text-red-700 p-1.5 rounded-lg hover:bg-red-50">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function editCard(key) {
+
+    db.ref("available_cards/" + key).once("value", (snap) => {
+      const c = snap.val();
+      if (!c) return;
+      const newName = prompt("কার্ডের নতুন নাম লিখুন:", c.name || "");
+      if (newName === null || !newName.trim()) return;
+      const newPrice = prompt("নতুন মূল্য (৳) লিখুন:", c.price || 0);
+      if (newPrice === null) return;
+      const priceNum = Number(newPrice);
+      if (!Number.isFinite(priceNum) || priceNum <= 0) { alert("সঠিক মূল্য দিন।"); return; }
+      db.ref("available_cards/" + key).update({ name: newName.trim(), price: priceNum });
+    });
+  }
+
+  function toggleCardStatus(key, enabled) {
+
+    db.ref("available_cards/" + key).update({ enabled });
+  }
+
+
+
+  function applySettingsToInputs(s) {
+    document.getElementById("input-price-visa").value = s.priceVisa || 230;
+    document.getElementById("input-price-master").value = s.priceMaster || 350;
+    document.getElementById("input-price-debit").value = s.priceDebit || 450;
+    document.getElementById("input-price-credit").value = s.priceCredit || 510;
+    document.getElementById("input-price-premium1").value = s.pricePremium1 || 650;
+    document.getElementById("input-price-premium2").value = s.pricePremium2 || 750;
+    document.getElementById("input-price-premium3").value = s.pricePremium3 || 850;
+    document.getElementById("input-price-premium4").value = s.pricePremium4 || 950;
+    document.getElementById("input-min-deposit").value = s.minDeposit || 300;
+    document.getElementById("input-max-deposit").value = s.maxDeposit || 25000;
+
+    const ec = s.enabledCards || {};
+    const cn = s.cardNames || {};
+    const defaultNames = {
+      visa: "ভিসা কার্ড", master: "মাস্টারকার্ড", debit: "ডেবিট কার্ড", credit: "ক্রেডিট কার্ড",
+      premium1: "Gold Premium", premium2: "Royal Blue", premium3: "Platinum Elite", premium4: "Diamond Black"
+    };
+    ["visa", "master", "debit", "credit", "premium1", "premium2", "premium3", "premium4"].forEach(k => {
+      document.getElementById("toggle-card-" + k).checked = ec[k] !== false;
+      document.getElementById("input-name-" + k).value = cn[k] || defaultNames[k];
+    });
+
+    document.getElementById("input-bkash-number").value = s.bkashNumber || "01932302063";
+    document.getElementById("toggle-bkash").checked = s.bkashEnabled !== false;
+    document.getElementById("input-nagad-number").value = s.nagadNumber || "01932302063";
+    document.getElementById("toggle-nagad").checked = s.nagadEnabled !== false;
+
+    document.getElementById("input-whatsapp-number").value = s.whatsappNumber || "01932302063";
+    document.getElementById("toggle-whatsapp").checked = s.whatsappEnabled !== false;
+
+    const noticeEl = document.getElementById("input-notice-text");
+    if (noticeEl) noticeEl.value = s.noticeText || "কার্ড অর্ডার করার আগে পেমেন্ট ও TrxID সঠিকভাবে যাচাই করুন।";
+    const cToggle = document.getElementById("toggle-coupon");
+    if (cToggle) cToggle.checked = s.couponEnabled === true;
+    const cCode = document.getElementById("input-coupon-code");
+    if (cCode) cCode.value = s.couponCode || "";
+    const cDisc = document.getElementById("input-coupon-discount");
+    if (cDisc) cDisc.value = s.couponDiscount !== undefined ? s.couponDiscount : 0;
+
+    const rToggle = document.getElementById("toggle-referral");
+    if (rToggle) rToggle.checked = s.referralEnabled !== false;
+    const rBonus = document.getElementById("input-referral-bonus-usd");
+    if (rBonus) rBonus.value = s.referralBonusUSD !== undefined ? s.referralBonusUSD : 4;
+    const rReqDep = document.getElementById("toggle-ref-require-deposit");
+    if (rReqDep) rReqDep.checked = s.referralRequireDeposit !== false;
+  }
+
+  function loadData() {
+
+
+    // ১. অ্যাপ সেটিংস লোড করা
+    db.ref("app_settings").once("value", (snapshot) => {
+      applySettingsToInputs(snapshot.val() || {});
+    });
+
+    // ২. এড করা কার্ড তালিকা লোড করা
+    db.ref("available_cards").on("value", (snapshot) => {
+      renderAdminCardsList(snapshot.val());
+    });
+
+    // ৩. ইউজারের অর্ডারগুলো লোড করা
+    db.ref("app_card_orders").on("value", (snapshot) => {
+      rawData = snapshot.val() || {};
+      renderAll();
+    });
+
+    // ৪. সাইনআপ করা ইউজার তালিকা লোড করা
+    db.ref("app_users").on("value", (snapshot) => {
+      const val = snapshot.val();
+      rawUsers = val ? Object.entries(val).map(([key, u]) => ({ ...(u || {}), _key: key })) : [];
+      renderUsersList();
+    });
+
+    // ৫. মেইন ওয়ালেট ডিপোজিট রিকোয়েস্ট লোড করা
+    db.ref("app_wallet_deposits").on("value", (snapshot) => {
+      rawWalletDeposits = snapshot.val() || {};
+      renderWalletDepositsAdmin();
+    });
+
+    // ৬. কাস্টমার রিভিউ লোড করা
+    db.ref("app_reviews").on("value", (snapshot) => {
+      rawReviews = snapshot.val() || {};
+      renderAdminReviews();
+    });
+
+    // ৭. ডিজিটাল শপ পণ্য ও অর্ডার লোড করা
+    db.ref("app_digital_products").on("value", (snapshot) => {
+      rawDigitalProducts = snapshot.val() || {};
+      renderAdminDigitalProducts();
+    });
+
+    db.ref("app_digital_orders").on("value", (snapshot) => {
+      rawDigitalOrders = snapshot.val() || {};
+      renderAdminDigitalOrders();
+    });
+
+    // ৮. FF Top Up প্যাক ও অর্ডার লোড করা
+    db.ref("app_ff_packs").on("value", (snapshot) => {
+      rawFfPacks = snapshot.val() || {};
+      renderAdminFfPacks();
+    });
+
+    db.ref("app_ff_orders").on("value", (snapshot) => {
+      rawFfOrders = snapshot.val() || {};
+      renderAdminFfOrders();
+    });
+  }
+
+  // Add Card Function
+  function addNewCard(e) {
+    e.preventDefault();
+    const name = document.getElementById("input-card-name").value.trim();
+    const category = document.getElementById("input-card-category").value;
+    const price = Number(document.getElementById("input-card-price").value);
+
+
+
+    db.ref("available_cards").push({ name, category, price, enabled: true })
+      .then(() => {
+        alert("কার্ড সফলভাবে যুক্ত করা হয়েছে!");
+        document.getElementById("input-card-name").value = "";
+        document.getElementById("input-card-price").value = "";
+      })
+      .catch(err => alert("সমস্যা: " + err.message));
+  }
+
+  // Delete Card Function
+  function deleteCard(key) {
+    if (!confirm("এই কার্ডটি ডিলিট করতে চান?")) return;
+
+    db.ref("available_cards/" + key).remove();
+  }
+
+  function saveSettings() {
+    const enabledCards = {};
+    const cardNames = {};
+    ["visa", "master", "debit", "credit", "premium1", "premium2", "premium3", "premium4"].forEach(k => {
+      enabledCards[k] = document.getElementById("toggle-card-" + k).checked;
+      cardNames[k] = document.getElementById("input-name-" + k).value.trim();
+    });
+    const settings = {
+      cardNames,
+      priceVisa: Number(document.getElementById("input-price-visa").value),
+      priceMaster: Number(document.getElementById("input-price-master").value),
+      priceDebit: Number(document.getElementById("input-price-debit").value),
+      priceCredit: Number(document.getElementById("input-price-credit").value),
+      pricePremium1: Number(document.getElementById("input-price-premium1").value),
+      pricePremium2: Number(document.getElementById("input-price-premium2").value),
+      pricePremium3: Number(document.getElementById("input-price-premium3").value),
+      pricePremium4: Number(document.getElementById("input-price-premium4").value),
+      enabledCards,
+      minDeposit: Number(document.getElementById("input-min-deposit").value),
+      maxDeposit: Number(document.getElementById("input-max-deposit").value),
+      bkashNumber: document.getElementById("input-bkash-number").value.trim(),
+      bkashEnabled: document.getElementById("toggle-bkash").checked,
+      nagadNumber: document.getElementById("input-nagad-number").value.trim(),
+      nagadEnabled: document.getElementById("toggle-nagad").checked,
+      whatsappNumber: document.getElementById("input-whatsapp-number").value.trim(),
+      whatsappEnabled: document.getElementById("toggle-whatsapp").checked,
+      noticeText: (document.getElementById("input-notice-text")?.value || "").trim() || "কার্ড অর্ডার করার আগে পেমেন্ট ও TrxID সঠিকভাবে যাচাই করুন।",
+      couponEnabled: !!document.getElementById("toggle-coupon")?.checked,
+      couponCode: (document.getElementById("input-coupon-code")?.value || "").trim().toUpperCase(),
+      couponDiscount: Math.max(0, Number(document.getElementById("input-coupon-discount")?.value || 0)),
+      referralEnabled: document.getElementById("toggle-referral")?.checked !== false,
+      referralBonusUSD: Math.max(0, Number(document.getElementById("input-referral-bonus-usd")?.value || 4)),
+      referralRequireDeposit: document.getElementById("toggle-ref-require-deposit")?.checked !== false
+    };
+
+
+
+    db.ref("app_settings").set(settings)
+      .then(() => alert("সেটিংস সফলভাবে আপডেট ও সেভ হয়েছে!"))
+      .catch(err => alert("সেভ করতে সমস্যা হয়েছে: " + err.message));
+  }
+
+  function renderAll() {
+    const orders = Object.values(rawData);
+    
+    document.getElementById("stat-total").textContent = orders.length;
+    document.getElementById("stat-pending").textContent = orders.filter(o => String(o.status).toLowerCase() === "pending").length;
+    document.getElementById("stat-approved").textContent = orders.filter(o => String(o.status).toLowerCase() === "approved").length;
+
+    renderCardOrders(orders);
+    renderDepositRequests(orders);
+    renderWithdrawalRequests(orders);
+    renderUsersList();
+  }
+
+  let rawWalletDeposits = {};
+
+  function renderWalletDepositsAdmin() {
+    const box = document.getElementById("admin-wallet-deposits-list");
+    if (!box) return;
+    const list = Object.entries(rawWalletDeposits || {})
+      .map(([id, d]) => ({ ...(d || {}), _id: id }))
+      .sort((a, b) => Number(b.id || b._id || 0) - Number(a.id || a._id || 0));
+    if (!list.length) {
+      box.innerHTML = '<div class="text-center py-4 text-gray-500 text-xs bg-white rounded-xl border">এখনো কোনো ওয়ালেট ডিপোজিট নেই।</div>';
+      return;
+    }
+    box.innerHTML = list.map(d => {
+      const st = d.status || "Pending";
+      const badge = st === "Approved"
+        ? '<span class="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full text-[10px] font-black">Approved</span>'
+        : st === "Rejected"
+        ? '<span class="bg-red-100 text-red-700 px-2 py-0.5 rounded-full text-[10px] font-black">Rejected</span>'
+        : '<span class="bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full text-[10px] font-black">Pending</span>';
+      return `<div class="bg-white rounded-xl p-3 border border-cyan-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+        <div class="space-y-0.5">
+          <div class="flex items-center gap-2 flex-wrap"><b class="text-gray-900">${escapeAdminHtml(d.userName || "User")}</b>${badge}</div>
+          <div class="text-gray-600">${escapeAdminHtml(d.userEmail || "")} · <b>৳${Number(d.amount || 0)}</b> · ${escapeAdminHtml(d.method || "")} · TrxID: <b class="font-mono">${escapeAdminHtml(d.trxId || "")}</b></div>
+          ${d.note ? `<div class="text-[11px] text-rose-700"><b>কারণ:</b> ${escapeAdminHtml(d.note)}</div>` : ''}
+        </div>
+        ${st === "Pending" ? `<div class="flex items-center gap-2 shrink-0">
+          <button onclick="approveWalletDeposit('${escapeAdminHtml(d._id)}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold">Approve</button>
+          <button onclick="rejectWalletDeposit('${escapeAdminHtml(d._id)}')" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold">Reject</button>
+        </div>` : ''}
+      </div>`;
+    }).join("");
+  }
+
+  function approveWalletDeposit(depId) {
+    const dep = rawWalletDeposits[depId];
+    if (!dep || dep.status !== "Pending") return;
+    db.ref("app_users").once("value").then((snap) => {
+      const usersObj = snap.val() || {};
+      const entry = Object.entries(usersObj).find(([, u]) => u && String(u.email || "").toLowerCase() === String(dep.userEmail || "").toLowerCase());
+      if (!entry) { alert("ইউজার পাওয়া যায়নি!"); return; }
+      const [userKey, userObj] = entry;
+      const newBal = Number(userObj.mainWalletBDT || 0) + Number(dep.amount || 0);
+      const updates = {};
+      updates["app_wallet_deposits/" + depId + "/status"] = "Approved";
+      updates["app_users/" + userKey + "/mainWalletBDT"] = Math.round(newBal);
+      return db.ref().update(updates).then(() => {
+        alert(`ওয়ালেট ডিপোজিট Approved হয়েছে! ${userObj.name || dep.userEmail}-এর নতুন ওয়ালেট ব্যালেন্স: ৳${Math.round(newBal)}`);
+      });
+    }).catch(err => alert("সমস্যা হয়েছে: " + err.message));
+  }
+
+  function rejectWalletDeposit(depId) {
+    const dep = rawWalletDeposits[depId];
+    if (!dep || dep.status !== "Pending") return;
+    const note = prompt("বাতিলের কারণ লিখুন (ঐচ্ছিক):", "ভুল TrxID বা পেমেন্ট পাওয়া যায়নি");
+    if (note === null) return;
+    db.ref("app_wallet_deposits/" + depId).update({
+      status: "Rejected",
+      note: note.trim()
+    }).then(() => alert("ওয়ালেট ডিপোজিট Rejected করা হয়েছে।"));
+  }
+
+  function adjustUserRefWallet(userKey, isAdd) {
+    const user = (Array.isArray(rawUsers) ? rawUsers : []).find(u => u && u._key === userKey);
+    if (!user) { alert("ইউজার পাওয়া যায়নি।"); return; }
+    const actionLabel = isAdd ? "যোগ" : "কাটতে";
+    const amtStr = prompt(`"${user.name || user.email}"-এর Referral Wallet-এ কত ডলার (USD) ${actionLabel} চান?`, "1");
+    if (amtStr === null) return;
+    const amountUSD = Number(amtStr.trim());
+    if (!isFinite(amountUSD) || amountUSD <= 0) {
+      alert("সঠিক ধনাত্মক USD পরিমাণ দিন (যেমন: 1, 2.5, 4)।");
+      return;
+    }
+    const currentWallet = Number(user.refWalletUSD || 0);
+    if (!isAdd && amountUSD > currentWallet) {
+      alert(`ওয়ালেটে পর্যাপ্ত ব্যালেন্স নেই! বর্তমান ব্যালেন্স: $${currentWallet.toFixed(2)}`);
+      return;
+    }
+    const reason = prompt("কারণ লিখুন (ঐচ্ছিক):", isAdd ? "অ্যাডমিন বোনাস" : "অ্যাডমিন অ্যাডজাস্টমেন্ট");
+    if (reason === null) return;
+
+    const newWallet = Number((isAdd ? currentWallet + amountUSD : Math.max(0, currentWallet - amountUSD)).toFixed(2));
+    const updates = {};
+    updates["app_users/" + userKey + "/refWalletUSD"] = newWallet;
+    if (isAdd) {
+      updates["app_users/" + userKey + "/refTotalEarnedUSD"] = Number((Number(user.refTotalEarnedUSD || 0) + amountUSD).toFixed(2));
+    }
+
+    db.ref().update(updates)
+      .then(() => {
+        db.ref("app_users/" + userKey + "/refHistory").push({
+          type: isAdd ? "credit" : "transfer",
+          usdAmount: Number(amountUSD.toFixed(2)),
+          fromUser: reason.trim() || (isAdd ? "অ্যাডমিন বোনাস" : "অ্যাডমিন সমন্বয়"),
+          cardName: reason.trim() || "অ্যাডমিন কর্তৃক কাটা হয়েছে",
+          time: new Date().toLocaleString("en-GB")
+        });
+        alert(`সফলভাবে $${amountUSD.toFixed(2)} USD ${isAdd ? "যোগ" : "কেটে নেওয়া"} হয়েছে! নতুন ব্যালেন্স: $${newWallet.toFixed(2)}`);
+      })
+      .catch(err => alert("আপডেট করতে সমস্যা হয়েছে: " + err.message));
+  }
+
+  function renderUsersList() {
+    const statEl = document.getElementById("stat-users");
+    const container = document.getElementById("admin-users-list");
+    const list = Array.isArray(rawUsers) ? rawUsers : [];
+    if (statEl) statEl.textContent = list.length;
+    if (!container) return;
+    if (!list.length) {
+      container.innerHTML = '<div class="bg-white p-6 rounded-2xl text-center text-xs text-gray-400">এখনো কোনো ইউজার সাইনআপ করেনি।</div>';
+      return;
+    }
+    container.innerHTML = list.slice().reverse().map((u, idx) => {
+      const isBanned = u.banned === true;
+      const safeKey = escapeAdminHtml(u._key || "");
+      const statusBadge = isBanned
+        ? '<span class="inline-block bg-red-100 text-red-700 font-black px-2.5 py-0.5 rounded-full text-[10px]">ব্যান করা</span>'
+        : '<span class="inline-block bg-emerald-100 text-emerald-700 font-black px-2.5 py-0.5 rounded-full text-[10px]">অ্যাক্টিভ</span>';
+      return `
+      <div class="bg-white p-4 rounded-2xl shadow-sm border ${isBanned ? 'border-red-200 bg-red-50/30' : 'border-gray-100'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-full ${isBanned ? 'bg-red-100 text-red-700' : 'bg-indigo-100 text-indigo-700'} font-black flex items-center justify-center shrink-0">
+            ${escapeAdminHtml((u.name || u.username || "U").charAt(0).toUpperCase())}
+          </div>
+          <div class="text-xs space-y-0.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-black text-sm text-gray-900">${escapeAdminHtml(u.name || u.username || "Unknown")}</span>
+              ${statusBadge}
+            </div>
+            <div class="text-gray-600"><i class="fa-solid fa-phone text-emerald-600 w-4"></i> মোবাইল: <b>${escapeAdminHtml(u.phone || "দেওয়া হয়নি")}</b></div>
+            <div class="text-gray-600"><i class="fa-solid fa-envelope text-blue-500 w-4"></i> ইমেইল: <b>${escapeAdminHtml(u.email || "দেওয়া হয়নি")}</b></div>
+            <div class="text-gray-600"><i class="fa-solid fa-key text-amber-600 w-4"></i> পাসওয়ার্ড: <b class="font-mono text-gray-900">${escapeAdminHtml(u.password || "—")}</b></div>
+            <div class="flex flex-wrap items-center gap-1.5 pt-1">
+              ${u.referralCode ? `<span class="inline-flex items-center gap-1 bg-cyan-50 text-cyan-800 border border-cyan-200 px-2 py-0.5 rounded-full text-[10px] font-bold"><i class="fa-solid fa-ticket"></i> ${escapeAdminHtml(u.referralCode)}</span>` : ''}
+              <span class="inline-flex items-center gap-1 bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full text-[10px] font-bold"><i class="fa-solid fa-wallet"></i> $${Number(u.refWalletUSD || 0).toFixed(2)}</span>
+              <span class="inline-flex items-center gap-1 bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded-full text-[10px] font-bold"><i class="fa-solid fa-users"></i> রেফার: ${Number(u.refCount || 0)}</span>
+              <span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full text-[10px] font-bold"><i class="fa-solid fa-coins"></i> ওয়ালেট: ৳${Math.round(Number(u.mainWalletBDT || 0))}</span>
+              <span class="inline-flex items-center gap-1 bg-purple-50 text-purple-800 border border-purple-200 px-2 py-0.5 rounded-full text-[10px] font-bold"><i class="fa-solid fa-star"></i> পয়েন্ট: ${Number(u.rewardPoints || 0)}</span>
+              ${u.referredBy ? `<span class="inline-flex items-center gap-1 bg-slate-100 text-slate-700 border border-slate-200 px-2 py-0.5 rounded-full text-[10px] font-bold">Ref by: ${escapeAdminHtml(u.referredBy)}</span>` : ''}
+              ${u.refSuspicious ? `<span class="inline-flex items-center gap-1 bg-rose-100 text-rose-700 border border-rose-300 px-2 py-0.5 rounded-full text-[10px] font-black"><i class="fa-solid fa-triangle-exclamation"></i> একই ডিভাইস</span>` : ''}
+              ${u.referralBonusPaid ? `<span class="inline-flex items-center gap-1 bg-emerald-100 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full text-[10px] font-bold">বোনাস দেওয়া হয়েছে</span>` : ''}
+            </div>
+            ${isBanned && u.banReason ? `<div class="text-[11px] text-red-700 bg-red-50 border border-red-100 rounded-lg px-2 py-1 mt-1"><b>ব্যানের কারণ:</b> ${escapeAdminHtml(u.banReason)}</div>` : ''}
+          </div>
+        </div>
+        <div class="flex flex-col sm:items-end gap-2 text-[11px] text-gray-500 shrink-0">
+          <div>
+            <span class="inline-block bg-indigo-50 text-indigo-700 font-bold px-2.5 py-1 rounded-full">ইউজার #${list.length - idx}</span>
+            ${u.createdAt ? `<div class="mt-1 sm:text-right">সাইনআপ: ${escapeAdminHtml(u.createdAt)}</div>` : ''}
+          </div>
+          ${safeKey ? `
+          <div class="flex items-center gap-2">
+            <button onclick="toggleUserBan('${safeKey}', true)" ${isBanned ? 'disabled' : ''} class="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-xl text-[11px] font-bold shadow-sm flex items-center gap-1">
+              <i class="fa-solid fa-ban"></i> ব্যান
+            </button>
+            <button onclick="toggleUserBan('${safeKey}', false)" ${!isBanned ? 'disabled' : ''} class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl text-[11px] font-bold shadow-sm flex items-center gap-1">
+              <i class="fa-solid fa-unlock"></i> আনব্যান
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="adjustUserRefWallet('${safeKey}', true)" class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-1.5 rounded-xl text-[10px] font-bold shadow-sm flex items-center gap-1">
+              <i class="fa-solid fa-plus"></i> রেফার ডলার
+            </button>
+            <button onclick="adjustUserRefWallet('${safeKey}', false)" class="bg-slate-700 hover:bg-slate-800 text-white px-2.5 py-1.5 rounded-xl text-[10px] font-bold shadow-sm flex items-center gap-1">
+              <i class="fa-solid fa-minus"></i> রেফার ডলার
+            </button>
+          </div>` : ''}
+        </div>
+      </div>
+    `;
+    }).join("");
+  }
+
+
+  function toggleUserBan(userKey, shouldBan) {
+    if (!userKey) return;
+    const targetUser = (rawUsers || []).find(u => u && u._key === userKey);
+    if (shouldBan && targetUser && targetUser.banned === true) {
+      alert("এই ইউজার আগে থেকেই ব্যান করা আছে।");
+      return;
+    }
+    if (!shouldBan && targetUser && targetUser.banned !== true) {
+      alert("এই ইউজার এখন ব্যান করা নেই।");
+      return;
+    }
+    if (shouldBan) {
+      const reason = prompt("কেন ব্যান করছেন? কারণ লিখুন (ঐচ্ছিক):", "") || "";
+      if (!confirm("এই ইউজারকে ব্যান করতে চান? ব্যান করলে ইউজার অ্যাপে লগইন বা ব্যবহার করতে পারবে না।")) return;
+      db.ref("app_users/" + userKey).update({ banned: true, banReason: reason.trim() })
+        .then(() => alert("ইউজারকে সফলভাবে ব্যান করা হয়েছে।"))
+        .catch(err => alert("সমস্যা হয়েছে: " + err.message));
+    } else {
+      if (!confirm("এই ইউজারকে আনব্যান করতে চান?")) return;
+      db.ref("app_users/" + userKey).update({ banned: false, banReason: null })
+        .then(() => alert("ইউজারকে সফলভাবে আনব্যান করা হয়েছে।"))
+        .catch(err => alert("সমস্যা হয়েছে: " + err.message));
+    }
+  }
+
+  function getOrderBalanceBDT(order) {
+    const deposits = Array.isArray(order?.deposits) ? order.deposits : [];
+    const withdrawals = Array.isArray(order?.withdrawals) ? order.withdrawals : [];
+    const approvedDep = deposits
+      .filter(d => String(d?.status || "").toLowerCase() === "approved")
+      .reduce((sum, d) => sum + (Number(d?.amount) || 0), 0);
+    const reservedW = withdrawals
+      .filter(w => {
+        const st = String(w?.status || "").toLowerCase();
+        return st === "pending" || st === "approved";
+      })
+      .reduce((sum, w) => sum + (Number(w?.amount) || 0), 0);
+    return Math.max(0, approvedDep - reservedW);
+  }
+
+  function adjustCardBalanceUSD(orderId, action) {
+    const order = rawData[orderId];
+    if (!order || String(order.status || "").toLowerCase() !== "approved") {
+      alert("শুধু Approved কার্ডের ব্যালেন্স পরিবর্তন করা যাবে।");
+      return;
+    }
+    const currentBDT = getOrderBalanceBDT(order);
+    const currentUSD = currentBDT / BDT_PER_USD;
+    const label = action === "add" ? "যোগ" : "কাটতে";
+    const usdInput = prompt(`কত ডলার (USD) ${label} চান?
+বর্তমান ব্যালেন্স: $${currentUSD.toFixed(2)} (৳ ${currentBDT.toLocaleString("en-US")})
+রেট: $1 = ৳${BDT_PER_USD}`, "");
+    if (usdInput === null) return;
+    const usd = Number(usdInput);
+    if (!Number.isFinite(usd) || usd <= 0) {
+      alert("সঠিক ডলারের পরিমাণ লিখুন (০-এর বেশি)।");
+      return;
+    }
+    const amountBDT = Math.round(usd * BDT_PER_USD);
+    if (action === "deduct" && amountBDT > currentBDT) {
+      alert(`কার্ডে পর্যাপ্ত ব্যালেন্স নেই!
+বর্তমান ব্যালেন্স: $${currentUSD.toFixed(2)} (৳ ${currentBDT.toLocaleString("en-US")})`);
+      return;
+    }
+    const noteRaw = prompt(action === "add" ? "কী কারণে ডলার যোগ করা হচ্ছে লিখুন:" : "কী কারণে ডলার কাটা হচ্ছে লিখুন:", "");
+    if (noteRaw === null) return;
+    const note = noteRaw.trim();
+    if (!note) {
+      alert("কী কারণে ব্যালেন্স যোগ/কাটা হচ্ছে তা অবশ্যই লিখুন।");
+      return;
+    }
+    const confirmMsg = action === "add"
+      ? `এই কার্ডে $${usd.toFixed(2)} (৳ ${amountBDT.toLocaleString("en-US")}) যোগ করবেন?`
+      : `এই কার্ড থেকে $${usd.toFixed(2)} (৳ ${amountBDT.toLocaleString("en-US")}) কাটবেন?`;
+    if (!confirm(confirmMsg)) return;
+
+    if (action === "add") {
+      const deposits = Array.isArray(order.deposits) ? order.deposits.slice() : [];
+      deposits.push({
+        amount: amountBDT,
+        usdAmount: Number(usd.toFixed(2)),
+        method: "Admin Balance Add",
+        trxId: "ADMIN-ADD-" + Date.now(),
+        note: note.trim(),
+        status: "Approved",
+        createdAt: new Date().toLocaleString("en-GB")
+      });
+      db.ref("app_card_orders/" + orderId + "/deposits").set(deposits)
+        .then(() => alert(`সফলভাবে $${usd.toFixed(2)} (৳ ${amountBDT.toLocaleString("en-US")}) যোগ করা হয়েছে!`))
+        .catch(err => alert("সমস্যা হয়েছে: " + err.message));
+    } else {
+      const withdrawals = Array.isArray(order.withdrawals) ? order.withdrawals.slice() : [];
+      withdrawals.push({
+        amount: amountBDT,
+        usdAmount: Number(usd.toFixed(2)),
+        method: "Admin Deduct ($" + usd.toFixed(2) + ")",
+        number: "Admin Adjustment",
+        recipientName: note,
+        note: note,
+        userEmail: order.userEmail || "",
+        status: "Approved",
+        createdAt: new Date().toLocaleString("en-GB"),
+        processedAt: new Date().toISOString()
+      });
+      db.ref("app_card_orders/" + orderId + "/withdrawals").set(withdrawals)
+        .then(() => alert(`সফলভাবে $${usd.toFixed(2)} (৳ ${amountBDT.toLocaleString("en-US")}) কেটে নেওয়া হয়েছে!`))
+        .catch(err => alert("সমস্যা হয়েছে: " + err.message));
+    }
+  }
+
+  function renderCardOrders(orders) {
+    const container = document.getElementById("admin-orders-list");
+    if (!orders.length) {
+      container.innerHTML = '<div class="bg-white p-6 rounded-2xl text-center text-xs text-gray-400">কোনো অর্ডার পাওয়া যায়নি।</div>';
+      return;
+    }
+
+    container.innerHTML = orders.slice().reverse().map(o => {
+      const statusStr = String(o.status || "").toLowerCase();
+      const isApproved = statusStr === "approved";
+
+      let statusBadge = isApproved 
+        ? '<span class="bg-green-100 text-green-700 px-2.5 py-1 rounded-full text-[10px] font-black">Approved</span>' 
+        : statusStr === "rejected"
+        ? '<span class="bg-red-100 text-red-700 px-2.5 py-1 rounded-full text-[10px] font-black">Rejected</span>'
+        : '<span class="bg-amber-100 text-amber-700 px-2.5 py-1 rounded-full text-[10px] font-black">Pending</span>';
+
+      let actionButtons = !isApproved ? `
+        <div class="flex gap-2 mt-4 pt-3 border-t border-gray-100">
+          <button onclick="approveOrder('${o.id}')" class="flex-1 bg-green-600 hover:bg-green-700 text-white py-2.5 rounded-xl text-xs font-bold shadow-sm flex items-center justify-center gap-1">
+            <i class="fa-solid fa-check"></i> Approve & Card Assign
+          </button>
+          <button onclick="rejectOrder('${o.id}')" class="bg-red-50 hover:bg-red-100 text-red-600 px-4 py-2.5 rounded-xl text-xs font-bold">
+            Reject
+          </button>
+        </div>
+      ` : '';
+
+      const availBDT = getOrderBalanceBDT(o);
+      const availUSD = availBDT / BDT_PER_USD;
+      let cardInfo = isApproved ? `
+        ${o.cardDetails ? `<div class="mt-3 bg-indigo-50/50 p-3 rounded-xl border border-indigo-100 font-mono text-xs space-y-1">
+          <div class="text-indigo-900 font-bold">Card: ${o.cardDetails.cardNumber}</div>
+          <div class="text-gray-600">Expiry: ${o.cardDetails.expiry} | CVV: ${o.cardDetails.cvv}</div>
+        </div>` : ""}
+        <div class="mt-3 bg-emerald-50/70 p-3 rounded-xl border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="text-xs">
+            <span class="text-emerald-800 font-bold block">কার্ড ব্যালেন্স (1 USD = ৳${BDT_PER_USD})</span>
+            <b class="text-base text-emerald-700">$${availUSD.toFixed(2)} USD</b>
+            <span class="text-gray-600 font-semibold ml-1">(৳ ${availBDT.toLocaleString("en-US")})</span>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="adjustCardBalanceUSD('${o.id}', 'add')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl text-[11px] font-bold shadow-sm flex items-center gap-1">
+              <i class="fa-solid fa-plus"></i> ডলার যোগ
+            </button>
+            <button onclick="adjustCardBalanceUSD('${o.id}', 'deduct')" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-2 rounded-xl text-[11px] font-bold shadow-sm flex items-center gap-1">
+              <i class="fa-solid fa-minus"></i> ডলার কাটুন
+            </button>
+          </div>
+        </div>
+      ` : "";
+
+      return `
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+          <div class="flex justify-between items-start">
+            <div>
+              <b class="text-sm text-gray-900">${escapeAdminHtml(o.itemName)}</b>
+              <p class="text-xs text-gray-500 mt-0.5">${escapeAdminHtml(o.userName)} (${escapeAdminHtml(o.userEmail)})</p>
+            </div>
+            ${statusBadge}
+          </div>
+          <div class="mt-3 bg-gray-50 p-3 rounded-xl text-xs space-y-1 border border-gray-100">
+            <div>মূল্য: <b class="text-indigo-600">৳ ${o.amount}</b></div>
+            <div>মেথড: <b>${escapeAdminHtml(o.method)}</b></div>
+            <div>TrxID: <b class="font-mono text-gray-800">${escapeAdminHtml(o.trxId)}</b></div>
+          </div>
+          ${cardInfo}
+          ${actionButtons}
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderDepositRequests(orders) {
+    const container = document.getElementById("admin-deposits-list");
+    let depositList = [];
+
+    orders.forEach(o => {
+      if (Array.isArray(o.deposits)) {
+        o.deposits.forEach((d, index) => {
+          depositList.push({
+            orderId: o.id,
+            depositIndex: index,
+            userEmail: o.userEmail,
+            userName: o.userName,
+            itemName: o.itemName,
+            deposit: d
+          });
+        });
+      }
+    });
+
+    if (!depositList.length) {
+      container.innerHTML = '<div class="bg-white p-6 rounded-2xl text-center text-xs text-gray-400">কোনো ডিপোজিট রিকোয়েস্ট পাওয়া যায়নি।</div>';
+      return;
+    }
+
+    container.innerHTML = depositList.slice().reverse().map(item => {
+      const d = item.deposit;
+      const statusStr = String(d.status || "").toLowerCase();
+
+      let statusBadge = statusStr === "approved" 
+        ? '<span class="bg-green-100 text-green-700 px-2.5 py-1 rounded-full text-[10px] font-black">Approved</span>' 
+        : statusStr === "rejected"
+        ? '<span class="bg-red-100 text-red-700 px-2.5 py-1 rounded-full text-[10px] font-black">Rejected</span>'
+        : '<span class="bg-amber-100 text-amber-700 px-2.5 py-1 rounded-full text-[10px] font-black">Pending</span>';
+
+      let actions = statusStr === "pending" ? `
+        <div class="flex gap-2 mt-3 pt-3 border-t border-gray-100">
+          <button onclick="approveDeposit('${item.orderId}', ${item.depositIndex})" class="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded-xl text-xs font-bold">Approve</button>
+          <button onclick="rejectDeposit('${item.orderId}', ${item.depositIndex})" class="bg-red-50 hover:bg-red-100 text-red-600 px-4 py-2 rounded-xl text-xs font-bold">Reject</button>
+        </div>
+      ` : '';
+
+      return `
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+          <div class="flex justify-between items-start">
+            <div>
+              <b class="text-sm text-gray-900">৳ ${d.amount} Deposit</b>
+              <p class="text-xs text-gray-500">${escapeAdminHtml(item.userName)} (${escapeAdminHtml(item.itemName)})</p>
+            </div>
+            ${statusBadge}
+          </div>
+          <div class="mt-2 text-xs text-gray-600 space-y-1">
+            <div>মেথড: <b>${escapeAdminHtml(d.method)}</b></div>
+            <div>TrxID: <b class="font-mono text-gray-800">${escapeAdminHtml(d.trxId)}</b></div>
+            ${d.note ? `<div class="mt-1 p-2 rounded-lg bg-emerald-50 text-emerald-800 text-xs"><b>কারণ:</b> ${escapeAdminHtml(d.note)}</div>` : ''}
+          </div>
+          ${actions}
+        </div>
+      `;
+    }).join("");
+  }
+
+  function escapeAdminHtml(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({
+      "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+    }[ch]));
+  }
+
+  function renderWithdrawalRequests(orders) {
+    const container = document.getElementById("admin-withdrawals-list");
+    const list = [];
+    orders.forEach(o => {
+      if (Array.isArray(o.withdrawals)) o.withdrawals.forEach((w, index) => list.push({orderId:o.id, index, order:o, withdrawal:w}));
+    });
+    if (!list.length) {
+      container.innerHTML = '<div class="bg-white p-6 rounded-2xl text-center text-xs text-gray-400">কোনো উইথড্র রিকোয়েস্ট পাওয়া যায়নি।</div>';
+      return;
+    }
+    container.innerHTML = list.slice().reverse().map(item => {
+      const w = item.withdrawal, status = String(w.status || "Pending").toLowerCase();
+      const badge = status === "approved"
+        ? '<span class="bg-green-100 text-green-700 px-2.5 py-1 rounded-full text-[10px] font-black">Approved / Paid</span>'
+        : status === "rejected"
+        ? '<span class="bg-red-100 text-red-700 px-2.5 py-1 rounded-full text-[10px] font-black">Rejected</span>'
+        : '<span class="bg-amber-100 text-amber-700 px-2.5 py-1 rounded-full text-[10px] font-black">Pending</span>';
+      const actions = status === "pending" ? `
+        <div class="flex gap-2 mt-3 pt-3 border-t border-gray-100">
+          <button onclick="approveWithdrawal('${item.orderId}', ${item.index})" class="flex-1 bg-green-600 hover:bg-green-700 text-white py-2.5 rounded-xl text-xs font-bold">Approve / টাকা পাঠানো হয়েছে</button>
+          <button onclick="rejectWithdrawal('${item.orderId}', ${item.index})" class="bg-red-50 hover:bg-red-100 text-red-600 px-4 py-2.5 rounded-xl text-xs font-bold">Reject</button>
+        </div>` : '';
+      const reason = (w.rejectReason ? `<div class="mt-2 p-2 rounded-lg bg-red-50 text-red-700 text-xs"><b>রিজেক্টের কারণ:</b> ${escapeAdminHtml(w.rejectReason)}</div>` : '') + (w.note ? `<div class="mt-2 p-2 rounded-lg bg-amber-50 text-amber-800 text-xs"><b>কাটার কারণ:</b> ${escapeAdminHtml(w.note)}</div>` : '');
+      return `<div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+        <div class="flex justify-between items-start gap-2"><div><b class="text-sm text-gray-900">৳ ${Number(w.amount || 0).toLocaleString("en-US")} উইথড্র</b>
+        <p class="text-xs text-gray-500 mt-1">${escapeAdminHtml(item.order.userName || "")} (${escapeAdminHtml(w.userEmail || item.order.userEmail || "")})</p></div>${badge}</div>
+        <div class="mt-3 bg-gray-50 p-3 rounded-xl text-xs space-y-1 border border-gray-100">
+          <div>কার্ড: <b>${escapeAdminHtml(item.order.itemName || "")}</b></div>
+          <div>পেমেন্ট মেথড: <b>${escapeAdminHtml(w.method || "")}</b></div>
+          <div class="flex items-center justify-between gap-2"><span>নম্বর: <b>${escapeAdminHtml(w.number || "")}</b></span><button type="button" onclick="editWithdrawalNumber('${item.orderId}', ${item.index})" class="bg-cyan-100 hover:bg-cyan-200 text-cyan-800 text-[10px] font-bold px-2.5 py-1 rounded-lg active:scale-95 transition">এডিট নম্বর</button></div>
+          <div>প্রাপকের নাম: <b>${escapeAdminHtml(w.recipientName || "দেওয়া হয়নি")}</b></div>
+          <div>সময়: ${escapeAdminHtml(w.createdAt || "")}</div>
+        </div>${reason}${actions}</div>`;
+    }).join("");
+  }
+
+  function editWithdrawalNumber(orderId, index) {
+    const order = (rawData || {})[orderId];
+    const w = order && Array.isArray(order.withdrawals) ? order.withdrawals[index] : null;
+    const currentNum = (w && w.number) || "";
+    openAdminEditModal({
+      mode: "withdraw",
+      title: "উইথড্র নম্বর এডিট করুন",
+      label1: "নতুন সঠিক bKash / Nagad নম্বর",
+      val1: currentNum,
+      show2: false,
+      target: { orderId, index }
+    });
+  }
+
+  function approveWithdrawal(orderId, index) {
+    const w = rawData[orderId]?.withdrawals?.[index];
+    if (!w || String(w.status || "Pending").toLowerCase() !== "pending") return;
+    db.ref("app_card_orders/" + orderId + "/withdrawals/" + index).update({
+      status: "Approved", processedAt: new Date().toISOString(), rejectReason: null
+    }).catch(err => console.error(err));
+  }
+
+  function rejectWithdrawal(orderId, index) {
+    const w = rawData[orderId]?.withdrawals?.[index];
+    if (!w || String(w.status || "Pending").toLowerCase() !== "pending") return;
+    openAdminEditModal({
+      mode: "reject_withdraw",
+      title: "উইথড্র রিজেক্ট করুন",
+      label1: "রিজেক্টের কারণ (ইউজার দেখতে পাবে)",
+      val1: "তথ্য বা নম্বর সঠিক নয়",
+      show2: false,
+      target: { orderId, index }
+    });
+  }
+
+  function approveOrder(orderId) {
+    const target = rawData[orderId];
+    if (!target) return;
+
+    const cardNumber = prompt("১৬ ডিজিটের কার্ড নম্বর দিন:", "4532 " + Math.floor(1000 + Math.random() * 9000) + " " + Math.floor(1000 + Math.random() * 9000) + " " + Math.floor(1000 + Math.random() * 9000));
+    if (!cardNumber) return;
+
+    const expiry = prompt("মেয়াদ উত্তীর্ণের তারিখ (MM/YY) দিন:", "12/28");
+    if (!expiry) return;
+
+    const cvv = prompt("CVV কোড দিন:", Math.floor(100 + Math.random() * 900).toString());
+    if (!cvv) return;
+
+    const cardDetails = { 
+      cardNumber: cardNumber, 
+      expiry: expiry, 
+      cvv: cvv, 
+      holderName: (target.userName || "USER").toUpperCase() 
+    };
+
+
+
+    db.ref("app_card_orders/" + orderId).update({
+      status: "Approved",
+      cardDetails: cardDetails
+    }).then(() => {
+      processReferralBonusForOrder(target, orderId);
+    });
+  }
+
+  function processReferralBonusForOrder(order, orderId) {
+    db.ref("app_settings").once("value").then((sSnap) => {
+      const s = sSnap.val() || {};
+      const refEnabled = s.referralEnabled !== false;
+      const bonusUSD = Math.max(0, Number(s.referralBonusUSD !== undefined ? s.referralBonusUSD : 4));
+      if (!refEnabled || bonusUSD <= 0) {
+        alert("অর্ডার সফলভাবে অ্যাপ্রুভ ও কার্ড তৈরি করা হয়েছে!");
+        return;
+      }
+      db.ref("app_users").once("value").then((uSnap) => {
+        const usersObj = uSnap.val() || {};
+        const entries = Object.entries(usersObj);
+        const buyerEmail = String(order.userEmail || "").toLowerCase();
+        const buyerEntry = entries.find(([, u]) => u && String(u.email || "").toLowerCase() === buyerEmail);
+        if (!buyerEntry) {
+          alert("অর্ডার সফলভাবে অ্যাপ্রুভ ও কার্ড তৈরি করা হয়েছে!");
+          return;
+        }
+        const [buyerKey, buyer] = buyerEntry;
+        const refCode = String(buyer.referredBy || "").trim().toUpperCase();
+        if (!refCode || buyer.referralBonusPaid === true) {
+          alert("অর্ডার সফলভাবে অ্যাপ্রুভ ও কার্ড তৈরি করা হয়েছে!");
+          return;
+        }
+        const refEntry = entries.find(([, u]) => u && String(u.referralCode || "").trim().toUpperCase() === refCode);
+        if (!refEntry) {
+          alert("অর্ডার সফলভাবে অ্যাপ্রুভ ও কার্ড তৈরি করা হয়েছে! (রেফার কোড ম্যাচ করেনি)");
+          return;
+        }
+        const [refKey, referrer] = refEntry;
+        const sameDevice = buyer.refSuspicious === true || (buyer.deviceSig && referrer.deviceSig && buyer.deviceSig === referrer.deviceSig);
+        const selfRef = buyerKey === refKey || (buyer.phone && referrer.phone && buyer.phone === referrer.phone);
+        if (sameDevice || selfRef) {
+          db.ref("app_users/" + buyerKey).update({ refSuspicious: true, refBonusStatus: "blocked_same_device" });
+          alert("অর্ডার অ্যাপ্রুভ হয়েছে! তবে ⚠️ একই ডিভাইস/নম্বর শনাক্ত হওয়ায় রেফারেল বোনাস অটো-ব্লক করা হয়েছে।");
+          return;
+        }
+        const newWallet = Number(referrer.refWalletUSD || 0) + bonusUSD;
+        const newEarned = Number(referrer.refTotalEarnedUSD || 0) + bonusUSD;
+        const newCount = Number(referrer.refCount || 0) + 1;
+        const historyEntry = {
+          type: "credit",
+          usdAmount: bonusUSD,
+          fromUser: buyer.name || buyer.email || "User",
+          orderId: orderId,
+          time: new Date().toLocaleString("en-GB")
+        };
+        const updates = {};
+        updates["app_users/" + refKey + "/refWalletUSD"] = Number(newWallet.toFixed(2));
+        updates["app_users/" + refKey + "/refTotalEarnedUSD"] = Number(newEarned.toFixed(2));
+        updates["app_users/" + refKey + "/refCount"] = newCount;
+        updates["app_users/" + buyerKey + "/referralBonusPaid"] = true;
+        updates["app_users/" + buyerKey + "/refBonusStatus"] = "paid";
+        db.ref().update(updates).then(() => {
+          db.ref("app_users/" + refKey + "/refHistory").push(historyEntry);
+          alert(`অর্ডার অ্যাপ্রুভ হয়েছে এবং রেফারকারী (${referrer.name || refCode})-এর ওয়ালেটে $${bonusUSD.toFixed(2)} USD বোনাস যোগ করা হয়েছে!`);
+        });
+      });
+    });
+  }
+
+  function rejectOrder(orderId) {
+    if (!confirm("আপনি কি নিশ্চিত যে এই অর্ডারটি বাতিল করতে চান?")) return;
+
+    db.ref("app_card_orders/" + orderId).update({ status: "Rejected" });
+  }
+
+  function approveDeposit(orderId, index) {
+
+    db.ref(`app_card_orders/${orderId}/deposits/${index}`).update({ status: "Approved" })
+      .then(() => alert("ডিপোজিট অ্যাপ্রুভ করা হয়েছে!"));
+  }
+
+  function rejectDeposit(orderId, index) {
+
+    db.ref(`app_card_orders/${orderId}/deposits/${index}`).update({ status: "Rejected" });
+  }
+
+  function switchTab(tab) {
+    document.getElementById("section-orders").classList.toggle("hidden", tab !== "orders");
+    document.getElementById("section-deposits").classList.toggle("hidden", tab !== "deposits");
+    document.getElementById("section-withdrawals").classList.toggle("hidden", tab !== "withdrawals");
+    document.getElementById("section-users").classList.toggle("hidden", tab !== "users");
+    document.getElementById("section-digital").classList.toggle("hidden", tab !== "digital");
+    document.getElementById("section-ff").classList.toggle("hidden", tab !== "ff");
+    const tabs = {orders:"tab-orders-btn", deposits:"tab-deposits-btn", withdrawals:"tab-withdrawals-btn", users:"tab-users-btn", digital:"tab-digital-btn", ff:"tab-ff-btn"};
+    Object.entries(tabs).forEach(([name, id]) => {
+      document.getElementById(id).className = tab === name
+        ? "bg-indigo-600 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-sm"
+        : "bg-white text-gray-600 px-4 py-2 rounded-xl text-xs font-bold border border-gray-200";
+    });
+  }
+
+  const ADMIN_USERNAME = "Sahalom2299";
+  const ADMIN_PASSWORD = "017759";
+  let isAdminAuthenticated = false;
+
+  function toggleAdminPassword() {
+    const input = document.getElementById("admin-login-pass");
+    const icon = document.getElementById("admin-pass-toggle");
+    if (input.type === "password") {
+      input.type = "text";
+      icon.classList.remove("fa-eye");
+      icon.classList.add("fa-eye-slash");
+    } else {
+      input.type = "password";
+      icon.classList.remove("fa-eye-slash");
+      icon.classList.add("fa-eye");
+    }
+  }
+
+  function handleAdminLogin(e) {
+    e.preventDefault();
+    const user = document.getElementById("admin-login-user").value.trim();
+    const pass = document.getElementById("admin-login-pass").value;
+    const errorEl = document.getElementById("admin-login-error");
+    const cardEl = document.getElementById("admin-login-card");
+
+    if (user === ADMIN_USERNAME && pass === ADMIN_PASSWORD) {
+      isAdminAuthenticated = true;
+      errorEl.classList.add("hidden");
+      document.getElementById("admin-login-overlay").classList.add("hidden");
+      document.getElementById("admin-main-content").classList.remove("hidden");
+      loadData();
+    } else {
+      errorEl.textContent = "Username অথবা Password সঠিক নয়!";
+      errorEl.classList.remove("hidden");
+      cardEl.classList.remove("admin-shake");
+      void cardEl.offsetWidth;
+      cardEl.classList.add("admin-shake");
+    }
+  }
+
+  function adminLogout() {
+    isAdminAuthenticated = false;
+    document.getElementById("admin-main-content").classList.add("hidden");
+    document.getElementById("admin-login-overlay").classList.remove("hidden");
+    document.getElementById("admin-login-user").value = "";
+    document.getElementById("admin-login-pass").value = "";
+    document.getElementById("admin-login-error").classList.add("hidden");
+  }
+</script>
+
+
+<script>
+  let rawReviews = {};
+
+  function escRevHtml(s) {
+    return String(s || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  }
+
+  function renderAdminReviews() {
+    const list = document.getElementById("admin-reviews-list");
+    const cnt = document.getElementById("admin-reviews-count");
+    if (!list) return;
+    const entries = Object.entries(rawReviews || {})
+      .filter(([, r]) => r && r.comment)
+      .sort((a, b) => Number((b[1] && b[1].id) || 0) - Number((a[1] && a[1].id) || 0));
+    if (cnt) cnt.textContent = entries.length + " রিভিউ";
+    if (!entries.length) {
+      list.innerHTML = `<div class="text-center py-5 text-gray-400 text-xs border border-dashed rounded-xl">এখনো কোনো আসল রিভিউ জমা পড়েনি।</div>`;
+      return;
+    }
+    list.innerHTML = entries.map(([key, r]) => {
+      const n = Math.max(1, Math.min(5, Math.round(Number(r.rating || 5))));
+      const stars = "★".repeat(n) + "☆".repeat(5 - n);
+      return `<div class="p-3 rounded-xl border border-gray-200 bg-gray-50 flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <b class="text-xs text-gray-900">${escRevHtml(r.userName || "Customer")}</b>
+            <span class="text-[11px] text-amber-500 font-bold">${stars}</span>
+            <span class="text-[10px] text-gray-400">${escRevHtml(r.date || "")}</span>
+          </div>
+          <p class="text-[11px] text-gray-600 mt-0.5">${escRevHtml(r.userEmail || "")}</p>
+          <p class="text-xs text-gray-800 mt-1 leading-relaxed">${escRevHtml(r.comment)}</p>
+        </div>
+        <button type="button" onclick="deleteCustomerReview('${escRevHtml(key)}')" class="bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-bold px-2.5 py-1.5 rounded-lg shrink-0 active:scale-95 transition">ডিলিট</button>
+      </div>`;
+    }).join("");
+  }
+
+  function deleteCustomerReview(revKey) {
+    if (!confirm("আপনি কি নিশ্চিত এই রিভিউটি ডিলিট করতে চান?")) return;
+    db.ref("app_reviews/" + revKey).remove()
+      .then(() => alert("রিভিউ ডিলিট হয়েছে।"))
+      .catch(err => alert("ত্রুটি: " + err.message));
+  }
+
+  function copyReviewInviteMsg() {
+    const el = document.getElementById("review-invite-template");
+    const text = el ? el.textContent.trim() : "";
+    if (!text) return;
+    navigator.clipboard?.writeText(text)
+      .then(() => alert("রিভিউ চাওয়ার মেসেজ কপি হয়েছে!"))
+      .catch(() => prompt("মেসেজটি কপি করুন:", text));
+  }
+</script>
+
+<script>
+  let rawDigitalProducts = {};
+  let rawDigitalOrders = {};
+  const ADM_DIG_CAT_LABELS = {
+    subscription: "সাবস্ক্রিপশন",
+    giftcard: "গিফট কার্ড",
+    vpn: "VPN",
+    service: "ডোমেইন ও সার্ভিস"
+  };
+
+  function addDigitalProductAdmin(e) {
+    e.preventDefault();
+    const name = document.getElementById("dig-adm-name").value.trim();
+    const cat = document.getElementById("dig-adm-cat").value;
+    const info = document.getElementById("dig-adm-info").value.trim();
+    const price = Number(document.getElementById("dig-adm-price").value);
+    if (!name || !price || price < 1) { alert("সঠিক নাম ও মূল্য দিন।"); return; }
+    const id = Date.now();
+    db.ref("app_digital_products/" + id).set({ id, name, cat, info, price: Math.round(price) })
+      .then(() => {
+        document.getElementById("dig-adm-name").value = "";
+        document.getElementById("dig-adm-info").value = "";
+        document.getElementById("dig-adm-price").value = "";
+        alert("নতুন ডিজিটাল পণ্য যোগ হয়েছে!");
+      })
+      .catch(err => alert("ত্রুটি: " + err.message));
+  }
+
+  function deleteDigitalProductAdmin(key) {
+    if (!confirm("পণ্যটি ডিলিট করতে চান?")) return;
+    db.ref("app_digital_products/" + key).remove()
+      .catch(err => alert("ত্রুটি: " + err.message));
+  }
+
+  function renderAdminDigitalProducts() {
+    const list = document.getElementById("admin-digital-products-list");
+    if (!list) return;
+    const entries = Object.entries(rawDigitalProducts || {}).filter(([, p]) => p && p.name);
+    if (!entries.length) {
+      list.innerHTML = `<div class="text-center text-xs text-gray-400 py-3">কোনো কাস্টম পণ্য যোগ করা হয়নি (ডিফল্ট ৩২টি দেখানো হচ্ছে)।</div>`;
+      return;
+    }
+    list.innerHTML = entries.map(([key, p]) => `
+      <div class="p-2.5 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <b class="text-xs text-gray-900 block">${escRevHtml(p.name)}</b>
+          <span class="text-[10px] text-gray-500">${escRevHtml(ADM_DIG_CAT_LABELS[p.cat] || p.cat)} • ${escRevHtml(p.info || "")} • ৳${Number(p.price || 0).toLocaleString()}</span>
+        </div>
+        <button type="button" onclick="deleteDigitalProductAdmin('${escRevHtml(key)}')" class="bg-rose-100 text-rose-700 text-[10px] font-bold px-2.5 py-1 rounded-lg shrink-0">ডিলিট</button>
+      </div>`).join("");
+  }
+
+  function renderAdminDigitalOrders() {
+    const list = document.getElementById("admin-digital-orders-list");
+    const cnt = document.getElementById("admin-digital-orders-count");
+    if (!list) return;
+    const entries = Object.entries(rawDigitalOrders || {})
+      .filter(([, o]) => o && o.productName)
+      .sort((a, b) => Number((b[1] && b[1].id) || 0) - Number((a[1] && a[1].id) || 0));
+    if (cnt) cnt.textContent = entries.length + " অর্ডার";
+    if (!entries.length) {
+      list.innerHTML = `<div class="text-center py-6 text-gray-400 text-xs border border-dashed rounded-xl">এখনো কোনো ডিজিটাল অর্ডার নেই।</div>`;
+      return;
+    }
+    list.innerHTML = entries.map(([key, o]) => {
+      const st = o.status || "Pending";
+      const badgeCls = st === "Approved" ? "bg-emerald-100 text-emerald-700" : (st === "Rejected" ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-700");
+      return `<div class="p-3 rounded-xl border border-gray-200 bg-gray-50 space-y-2">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <b class="text-xs text-gray-900 block">${escRevHtml(o.productName)} (৳${Number(o.amount || 0).toLocaleString()})</b>
+            <span class="text-[11px] text-gray-600 block">${escRevHtml(o.userName || "")} • ${escRevHtml(o.userEmail || "")}</span>
+            <span class="text-[11px] text-indigo-700 font-bold block">মাধ্যম: ${escRevHtml(o.method || "")} | TrxID: ${escRevHtml(o.trxId || "")}</span>
+            <span class="text-[11px] text-emerald-700 font-bold block">ডেলিভারি তথ্য (ইউজার): ${escRevHtml(o.deliveryNote || "")}</span>
+            ${o.deliveryInfo ? `<span class="text-[11px] text-gray-800 block">প্রদত্ত কোড/তথ্য: <b>${escRevHtml(o.deliveryInfo)}</b></span>` : ""}
+            ${o.note ? `<span class="text-[10px] text-rose-600 block">নোট: ${escRevHtml(o.note)}</span>` : ""}
+          </div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${badgeCls}">${escRevHtml(st)}</span>
+        </div>
+        ${st === "Pending" ? `<div class="flex gap-2">
+          <button type="button" onclick="approveDigitalOrder('${escRevHtml(key)}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold py-1.5 rounded-lg">Approve ও ডেলিভারি দিন</button>
+          <button type="button" onclick="rejectDigitalOrder('${escRevHtml(key)}')" class="bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-bold px-3 py-1.5 rounded-lg">Reject</button>
+        </div>` : ""}
+      </div>`;
+    }).join("");
+  }
+
+  function approveDigitalOrder(key) {
+    openAdminEditModal({
+      mode: "approve_digital",
+      title: "AI Subscription Approve ও ডেলিভারি",
+      label1: "ডেলিভারি কোড / লগইন / লিংক (ইউজার দেখবে)",
+      val1: "",
+      show2: false,
+      target: { key }
+    });
+  }
+
+  function rejectDigitalOrder(key) {
+    openAdminEditModal({
+      mode: "reject_digital",
+      title: "AI Subscription অর্ডার Reject",
+      label1: "Reject করার কারণ",
+      val1: "তথ্য বা TrxID সঠিক নয়",
+      show2: false,
+      target: { key }
+    });
+  }
+</script>
+
+<script>
+  let rawFfPacks = {};
+  let rawFfOrders = {};
+
+  function addFfPackAdmin(e) {
+    e.preventDefault();
+    const name = document.getElementById("ff-adm-name").value.trim();
+    const label = document.getElementById("ff-adm-label").value.trim();
+    const price = Number(document.getElementById("ff-adm-price").value);
+    if (!name || !price || price < 1) { alert("সঠিক নাম ও মূল্য দিন।"); return; }
+    const id = Date.now();
+    db.ref("app_ff_packs/" + id).set({ id, name, label: label || name, price: Math.round(price) })
+      .then(() => {
+        document.getElementById("ff-adm-name").value = "";
+        document.getElementById("ff-adm-label").value = "";
+        document.getElementById("ff-adm-price").value = "";
+        alert("নতুন ডায়মন্ড প্যাক যোগ হয়েছে!");
+      })
+      .catch(err => alert("ত্রুটি: " + err.message));
+  }
+
+  function deleteFfPackAdmin(key) {
+    if (!confirm("প্যাকটি ডিলিট করতে চান?")) return;
+    db.ref("app_ff_packs/" + key).remove().catch(err => alert("ত্রুটি: " + err.message));
+  }
+
+  function renderAdminFfPacks() {
+    const list = document.getElementById("admin-ff-packs-list");
+    if (!list) return;
+    const entries = Object.entries(rawFfPacks || {}).filter(([, p]) => p && p.name);
+    if (!entries.length) {
+      list.innerHTML = `<div class="text-center text-xs text-gray-400 py-3">কোনো কাস্টম প্যাক নেই (ডিফল্ট ৫৬টি দেখানো হচ্ছে)।</div>`;
+      return;
+    }
+    list.innerHTML = entries.map(([key, p]) => `
+      <div class="p-2.5 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <b class="text-xs text-gray-900 block">${escRevHtml(p.label || p.name)}</b>
+          <span class="text-[10px] text-gray-500">${escRevHtml(p.name)} • ৳${Number(p.price || 0).toLocaleString()}</span>
+        </div>
+        <button type="button" onclick="deleteFfPackAdmin('${escRevHtml(key)}')" class="bg-rose-100 text-rose-700 text-[10px] font-bold px-2.5 py-1 rounded-lg shrink-0">ডিলিট</button>
+      </div>`).join("");
+  }
+
+  function renderAdminFfOrders() {
+    const list = document.getElementById("admin-ff-orders-list");
+    const cnt = document.getElementById("admin-ff-orders-count");
+    if (!list) return;
+    const entries = Object.entries(rawFfOrders || {})
+      .filter(([, o]) => o && o.packName)
+      .sort((a, b) => Number((b[1] && b[1].id) || 0) - Number((a[1] && a[1].id) || 0));
+    if (cnt) cnt.textContent = entries.length + " অর্ডার";
+    if (!entries.length) {
+      list.innerHTML = `<div class="text-center py-6 text-gray-400 text-xs border border-dashed rounded-xl">এখনো কোনো FF Top Up অর্ডার নেই।</div>`;
+      return;
+    }
+    list.innerHTML = entries.map(([key, o]) => {
+      const st = o.status || "Pending";
+      const badgeCls = st === "Approved" ? "bg-emerald-100 text-emerald-700" : (st === "Rejected" ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-700");
+      return `<div class="p-3 rounded-xl border border-gray-200 bg-gray-50 space-y-2">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <b class="text-xs text-gray-900 block">${escRevHtml(o.packName)} (৳${Number(o.amount || 0).toLocaleString()})</b>
+            <div class="flex flex-wrap items-center gap-2"><span class="text-[11px] text-amber-700 font-bold font-mono">UID: ${escRevHtml(o.uid || "")}${o.playerName ? " • " + escRevHtml(o.playerName) : ""}</span><button type="button" onclick="editFfOrderUid('${escRevHtml(key)}')" class="bg-amber-100 hover:bg-amber-200 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-lg active:scale-95 transition">এডিট UID</button></div>
+            <span class="text-[11px] text-gray-600 block">${escRevHtml(o.userName || "")} • ${escRevHtml(o.userEmail || "")}</span>
+            <span class="text-[11px] text-indigo-700 font-bold block">মাধ্যম: ${escRevHtml(o.method || "")} | TrxID: ${escRevHtml(o.trxId || "")}</span>
+            ${o.note ? `<span class="text-[10px] text-rose-600 block">নোট: ${escRevHtml(o.note)}</span>` : ""}
+          </div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${badgeCls}">${escRevHtml(st)}</span>
+        </div>
+        ${st === "Pending" ? `<div class="flex gap-2">
+          <button type="button" onclick="approveFfOrder('${escRevHtml(key)}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold py-1.5 rounded-lg">Approve (Top Up Done)</button>
+          <button type="button" onclick="rejectFfOrder('${escRevHtml(key)}')" class="bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-bold px-3 py-1.5 rounded-lg">Reject</button>
+        </div>` : ""}
+      </div>`;
+    }).join("");
+  }
+
+  function editFfOrderUid(key) {
+    const o = (rawFfOrders || {})[key] || {};
+    openAdminEditModal({
+      mode: "ff",
+      title: "Free Fire UID এডিট করুন",
+      label1: "নতুন সঠিক Player UID",
+      val1: o.uid || "",
+      show2: true,
+      label2: "গেমের নাম (ঐচ্ছিক)",
+      val2: o.playerName || "",
+      target: { key }
+    });
+  }
+
+  function approveFfOrder(key) {
+    db.ref("app_ff_orders/" + key).update({ status: "Approved", note: "ডায়মন্ড টপ-আপ সম্পন্ন হয়েছে!" })
+      .catch(err => console.error(err));
+  }
+
+  function rejectFfOrder(key) {
+    openAdminEditModal({
+      mode: "reject_ff",
+      title: "FF Top Up অর্ডার Reject",
+      label1: "Reject করার কারণ",
+      val1: "UID বা TrxID সঠিক নয়",
+      show2: false,
+      target: { key }
+    });
+  }
+</script>
+
+<!-- Custom In-Page Edit Modal (replaces browser prompt() so it works in Canvas/WebView!) -->
+<div id="admin-edit-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-[90]">
+  <div class="bg-white rounded-2xl p-5 w-full max-w-sm shadow-2xl border border-gray-200 space-y-3">
+    <div class="flex items-center justify-between gap-2">
+      <h3 id="aem-title" class="text-sm font-black text-gray-900">এডিট করুন</h3>
+      <button type="button" onclick="closeAdminEditModal()" class="w-7 h-7 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 text-xs font-bold">✕</button>
+    </div>
+    <form onsubmit="saveAdminEditModal(event)" class="space-y-3">
+      <div>
+        <label id="aem-label1" class="text-[11px] font-bold text-gray-700 block mb-1">নতুন মান</label>
+        <input id="aem-input1" type="text" required class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-xs font-bold font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+      <div id="aem-wrap2" class="hidden">
+        <label id="aem-label2" class="text-[11px] font-bold text-gray-700 block mb-1">ঐচ্ছিক</label>
+        <input id="aem-input2" type="text" class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+      <p id="aem-msg" class="text-[11px] font-bold hidden"></p>
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="closeAdminEditModal()" class="w-2/5 bg-gray-100 hover:bg-gray-200 text-gray-700 py-2.5 rounded-xl text-xs font-bold">বাতিল</button>
+        <button type="submit" id="aem-save-btn" class="w-3/5 bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl text-xs font-bold active:scale-95 transition">সেভ করুন</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  let _adminEditState = null;
+
+  function openAdminEditModal(cfg) {
+    _adminEditState = cfg;
+    document.getElementById("aem-title").textContent = cfg.title || "এডিট করুন";
+    document.getElementById("aem-label1").textContent = cfg.label1 || "নতুন মান";
+    document.getElementById("aem-input1").value = cfg.val1 || "";
+    const w2 = document.getElementById("aem-wrap2");
+    w2.classList.toggle("hidden", !cfg.show2);
+    if (cfg.show2) {
+      document.getElementById("aem-label2").textContent = cfg.label2 || "ঐচ্ছিক";
+      document.getElementById("aem-input2").value = cfg.val2 || "";
+    }
+    const msg = document.getElementById("aem-msg");
+    msg.classList.add("hidden");
+    msg.textContent = "";
+    const m = document.getElementById("admin-edit-modal");
+    m.classList.remove("hidden");
+    m.classList.add("flex");
+    setTimeout(() => document.getElementById("aem-input1").focus(), 50);
+  }
+
+  function closeAdminEditModal() {
+    const m = document.getElementById("admin-edit-modal");
+    m.classList.add("hidden");
+    m.classList.remove("flex");
+    _adminEditState = null;
+  }
+
+  function showAdminEditMsg(text, isErr) {
+    const msg = document.getElementById("aem-msg");
+    msg.textContent = text;
+    msg.className = "text-[11px] font-bold " + (isErr ? "text-rose-600" : "text-emerald-600");
+    msg.classList.remove("hidden");
+  }
+
+  function saveAdminEditModal(e) {
+    e.preventDefault();
+    if (!_adminEditState) return;
+    const v1 = document.getElementById("aem-input1").value.trim();
+    const v2 = document.getElementById("aem-input2").value.trim();
+    const btn = document.getElementById("aem-save-btn");
+
+    if (_adminEditState.mode === "withdraw") {
+      if (v1.length < 10) { showAdminEditMsg("সঠিক মোবাইল নম্বর দিন (কমপক্ষে ১০ সংখ্যা)।", true); return; }
+      const { orderId, index } = _adminEditState.target;
+      btn.disabled = true;
+      db.ref(`app_card_orders/${orderId}/withdrawals/${index}`).update({ number: v1, account: v1 })
+        .then(() => {
+          showAdminEditMsg("উইথড্র নম্বর আপডেট হয়েছে! ইউজার অ্যাপে লাইভ দেখা যাবে।", false);
+          setTimeout(closeAdminEditModal, 700);
+        })
+        .catch(err => showAdminEditMsg("ত্রুটি: " + err.message, true))
+        .finally(() => { btn.disabled = false; });
+      return;
+    }
+
+    if (_adminEditState.mode === "ff") {
+      const cleanUid = v1.replace(/\D/g, "");
+      if (cleanUid.length < 7) { showAdminEditMsg("সঠিক UID লিখুন (কমপক্ষে ৭ সংখ্যা)।", true); return; }
+      const { key } = _adminEditState.target;
+      btn.disabled = true;
+      db.ref("app_ff_orders/" + key).update({ uid: cleanUid, playerName: v2 })
+        .then(() => {
+          showAdminEditMsg("FF UID আপডেট হয়েছে! ইউজার অ্যাপে লাইভ দেখা যাবে।", false);
+          setTimeout(closeAdminEditModal, 700);
+        })
+        .catch(err => showAdminEditMsg("ত্রুটি: " + err.message, true))
+        .finally(() => { btn.disabled = false; });
+      return;
+    }
+
+    if (_adminEditState.mode === "reject_withdraw") {
+      if (!v1) { showAdminEditMsg("রিজেক্টের কারণ লিখুন।", true); return; }
+      const { orderId, index } = _adminEditState.target;
+      btn.disabled = true;
+      db.ref("app_card_orders/" + orderId + "/withdrawals/" + index).update({
+        status: "Rejected", rejectReason: v1, processedAt: new Date().toISOString()
+      }).then(() => { showAdminEditMsg("রিকোয়েস্ট রিজেক্ট হয়েছে।", false); setTimeout(closeAdminEditModal, 600); })
+        .catch(err => showAdminEditMsg("ত্রুটি: " + err.message, true))
+        .finally(() => { btn.disabled = false; });
+      return;
+    }
+
+    if (_adminEditState.mode === "approve_digital") {
+      const { key } = _adminEditState.target;
+      btn.disabled = true;
+      db.ref("app_digital_orders/" + key).update({
+        status: "Approved", deliveryInfo: v1 || "অ্যাপ্রুভ করা হয়েছে — সাপোর্টে যোগাযোগ করুন।"
+      }).then(() => { showAdminEditMsg("অর্ডার Approved ও ডেলিভারি পাঠানো হয়েছে!", false); setTimeout(closeAdminEditModal, 600); })
+        .catch(err => showAdminEditMsg("ত্রুটি: " + err.message, true))
+        .finally(() => { btn.disabled = false; });
+      return;
+    }
+
+    if (_adminEditState.mode === "reject_digital") {
+      const { key } = _adminEditState.target;
+      btn.disabled = true;
+      db.ref("app_digital_orders/" + key).update({ status: "Rejected", note: v1 })
+        .then(() => { showAdminEditMsg("অর্ডার Reject করা হয়েছে।", false); setTimeout(closeAdminEditModal, 600); })
+        .catch(err => showAdminEditMsg("ত্রুটি: " + err.message, true))
+        .finally(() => { btn.disabled = false; });
+      return;
+    }
+
+    if (_adminEditState.mode === "reject_ff") {
+      const { key } = _adminEditState.target;
+      btn.disabled = true;
+      db.ref("app_ff_orders/" + key).update({ status: "Rejected", note: v1 })
+        .then(() => { showAdminEditMsg("FF Top Up অর্ডার Reject করা হয়েছে।", false); setTimeout(closeAdminEditModal, 600); })
+        .catch(err => showAdminEditMsg("ত্রুটি: " + err.message, true))
+        .finally(() => { btn.disabled = false; });
+    }
+  }
+</script>
+
+<div id="cpbd-ae-toast"></div>
+
+<div id="cpbd-admin-extra-modal">
+  <div class="cpbd-ae-card">
+    <div class="cpbd-ae-head">
+      <h3 style="margin:0; font-size:17px; font-weight:800;">⚙️ এক্সট্রা সার্ভিস ও ফিচার কন্ট্রোল প্যানেল</h3>
+      <button type="button" class="cpbd-ae-btn red" style="padding:6px 11px;" onclick="cpbdAeClose()">✕</button>
+    </div>
+
+    <div class="cpbd-ae-tabs">
+      <button type="button" class="cpbd-ae-tab" onclick="cpbdAeTab('devices', this); cpbdAeLoadDevices();">📱 ডিভাইস ট্র্যাকার</button>
+      <button type="button" class="cpbd-ae-tab" onclick="cpbdAeTab('orders', this); cpbdAeLoadOrders();">📦 লাইভ অর্ডার</button>
+      <button type="button" class="cpbd-ae-tab active" onclick="cpbdAeTab('flash', this)">🔥 ফ্ল্যাশ সেল</button>
+      <button type="button" class="cpbd-ae-tab" onclick="cpbdAeTab('games', this)">🎮 গেম টপ-আপ</button>
+      <button type="button" class="cpbd-ae-tab" onclick="cpbdAeTab('smm', this)">📈 SMM সার্ভিস</button>
+      <button type="button" class="cpbd-ae-tab" onclick="cpbdAeTab('recharge', this)">📱 রিচার্জ</button>
+      <button type="button" class="cpbd-ae-tab" onclick="cpbdAeTab('spin', this)">🎡 লাকি স্পিন</button>
+      <button type="button" class="cpbd-ae-tab" onclick="cpbdAeTab('chat', this)">💬 লাইভ চ্যাট</button>
+      <button type="button" class="cpbd-ae-tab" onclick="cpbdAeTab('ui', this)">☀️/🌐 থিম ও ভাষা</button>
+    </div>
+
+    
+    
+    <!-- Live Device / Install Tracker -->
+    <div id="cpbd-ae-pane-devices" class="cpbd-ae-pane">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;text-align:center;">
+        <div style="padding:10px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;">
+          <div style="font-size:10px;color:#1d4ed8;font-weight:700;">মোট ফোন</div>
+          <div id="cpbd-dev-total" style="font-size:20px;font-weight:900;color:#1e3a8a;">0</div>
+        </div>
+        <div style="padding:10px;border-radius:12px;background:#f0fdf4;border:1px solid #bbf7d0;">
+          <div style="font-size:10px;color:#15803d;font-weight:700;">সক্রিয় (৭ দিন)</div>
+          <div id="cpbd-dev-active" style="font-size:20px;font-weight:900;color:#14532d;">0</div>
+        </div>
+        <div style="padding:10px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;">
+          <div style="font-size:10px;color:#b91c1c;font-weight:700;">নিষ্ক্রিয় / সম্ভাব্য আনইন্সটল</div>
+          <div id="cpbd-dev-inactive" style="font-size:20px;font-weight:900;color:#7f1d1d;">0</div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:#64748b;margin-bottom:8px;">* ওয়েব/HTML অ্যাপ সরাসরি OS আনইন্সটল ইভেন্ট পায় না—তাই ৭ দিনের বেশি অ্যাপ ওপেন না করা ফোনগুলোকে নিষ্ক্রিয়/সম্ভাব্য আনইন্সটল হিসেবে দেখানো হয়।</div>
+      <div id="cpbd-dev-list" style="max-height:240px;overflow-y:auto;"></div>
+    </div>
+
+    <!-- Live Orders from Firebase (All Service) -->
+    <div id="cpbd-ae-pane-orders" class="cpbd-ae-pane">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong style="font-size:13px;">🔥 লাইভ All Service অর্ডারসমূহ (Firebase)</strong>
+        <button type="button" class="cpbd-ae-btn" onclick="cpbdAeLoadOrders()">রিফ্রেশ</button>
+      </div>
+      <div id="cpbd-ae-orders-list" style="max-height:320px;overflow-y:auto;"></div>
+    </div>
+
+    <!-- 1. Flash Sale Control -->
+    <div id="cpbd-ae-pane-flash" class="cpbd-ae-pane active">
+      <div class="cpbd-ae-row">
+        <strong>ফ্ল্যাশ সেল স্ট্যাটাস:</strong>
+        <button type="button" id="cpbd-ae-flash-toggle" class="cpbd-ae-btn green" onclick="cpbdAeToggleFlash()">চালু আছে (ON)</button>
+      </div>
+      <div style="display:grid; grid-template-columns:2fr 1fr 1fr; gap:6px; margin-bottom:8px;">
+        <input id="cpbd-ae-flash-title" class="cpbd-ae-input" style="margin:0;" placeholder="অফারের নাম">
+        <input id="cpbd-ae-flash-old" class="cpbd-ae-input" style="margin:0;" type="number" placeholder="আগের দাম">
+        <input id="cpbd-ae-flash-new" class="cpbd-ae-input" style="margin:0;" type="number" placeholder="অফার দাম">
+      </div>
+      <button type="button" class="cpbd-ae-btn" onclick="cpbdAeAddFlash()" style="margin-bottom:12px;">+ নতুন ফ্ল্যাশ ডিল যোগ করুন</button>
+      <div id="cpbd-ae-flash-list"></div>
+    </div>
+
+    <!-- 2. Games Top Up Control -->
+    <div id="cpbd-ae-pane-games" class="cpbd-ae-pane">
+      <div style="display:grid; grid-template-columns:1fr 2fr 1fr; gap:6px; margin-bottom:8px;">
+        <select id="cpbd-ae-game-cat" class="cpbd-ae-select" style="margin:0;">
+          <option value="PUBG (UC)">PUBG (UC)</option>
+          <option value="COD Mobile">COD Mobile</option>
+          <option value="MLBB">MLBB</option>
+        </select>
+        <input id="cpbd-ae-game-name" class="cpbd-ae-input" style="margin:0;" placeholder="প্যাকের নাম (যেমন 60 UC)">
+        <input id="cpbd-ae-game-price" class="cpbd-ae-input" style="margin:0;" type="number" placeholder="দাম (৳)">
+      </div>
+      <button type="button" class="cpbd-ae-btn" onclick="cpbdAeAddGamePack()" style="margin-bottom:12px;">+ গেম প্যাক যোগ করুন</button>
+      <div id="cpbd-ae-game-list"></div>
+    </div>
+
+    <!-- 3. SMM Panel Control -->
+    <div id="cpbd-ae-pane-smm" class="cpbd-ae-pane">
+      <div style="display:grid; grid-template-columns:1fr 2fr 1fr; gap:6px; margin-bottom:8px;">
+        <select id="cpbd-ae-smm-cat" class="cpbd-ae-select" style="margin:0;">
+          <option value="YouTube">YouTube</option>
+          <option value="Facebook">Facebook</option>
+          <option value="TikTok">TikTok</option>
+        </select>
+        <input id="cpbd-ae-smm-name" class="cpbd-ae-input" style="margin:0;" placeholder="সার্ভিসের নাম">
+        <input id="cpbd-ae-smm-price" class="cpbd-ae-input" style="margin:0;" type="number" placeholder="দাম (৳)">
+      </div>
+      <button type="button" class="cpbd-ae-btn" onclick="cpbdAeAddSmmPack()" style="margin-bottom:12px;">+ SMM সার্ভিস যোগ করুন</button>
+      <div id="cpbd-ae-smm-list"></div>
+    </div>
+
+    <!-- 4. Mobile Recharge Control -->
+    <div id="cpbd-ae-pane-recharge" class="cpbd-ae-pane">
+      <div class="cpbd-ae-row">
+        <strong>মোবাইল রিচার্জ সার্ভিস:</strong>
+        <button type="button" id="cpbd-ae-rec-toggle" class="cpbd-ae-btn green" onclick="cpbdAeToggleRec()">চালু আছে (ON)</button>
+      </div>
+      <div id="cpbd-ae-rec-list">
+        <div class="cpbd-ae-row">
+          <div><strong>উদাহরণ:</strong> GP (017XXXXXXXX) — ৳100</div>
+          <div style="display:flex; gap:5px;">
+            <button type="button" class="cpbd-ae-btn green" onclick="cpbdAeToast('✅ রিচার্জ Approved করা হয়েছে')">Approve</button>
+            <button type="button" class="cpbd-ae-btn red" onclick="cpbdAeToast('❌ রিচার্জ Rejected করা হয়েছে')">Reject</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Spin Wheel Control -->
+    <div id="cpbd-ae-pane-spin" class="cpbd-ae-pane">
+      <div class="cpbd-ae-row">
+        <strong>ডেইলি লাকি স্পিন হুইল:</strong>
+        <button type="button" id="cpbd-ae-spin-toggle" class="cpbd-ae-btn green" onclick="cpbdAeToggleSpin()">চালু আছে (ON)</button>
+      </div>
+      <div class="cpbd-ae-row">
+        <strong>ডেইলি রিওয়ার্ড (+10 পয়েন্ট/দিন):</strong>
+        <button type="button" id="cpbd-ae-reward-toggle" class="cpbd-ae-btn green" onclick="cpbdAeToggleReward()">চালু আছে (ON)</button>
+      </div>
+      <div id="cpbd-ae-spin-inputs"></div>
+      <button type="button" class="cpbd-ae-btn" onclick="cpbdAeSaveSpin()">স্পিন পুরস্কার সেভ করুন</button>
+    </div>
+
+    <!-- 6. Live Chat Control -->
+    <div id="cpbd-ae-pane-chat" class="cpbd-ae-pane">
+      <div id="cpbd-ae-chat-log" style="max-height:200px; overflow-y:auto; padding:10px; border:1px solid #e2e8f0; border-radius:12px; background:#f8fafc; margin-bottom:10px; font-size:12px;">
+        <div style="margin-bottom:6px;"><strong>User:</strong> ভাই আমার অর্ডারটি কখন পাবো?</div>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <input id="cpbd-ae-chat-reply" class="cpbd-ae-input" style="margin:0;" placeholder="ইউজারের রিপ্লাই লিখুন...">
+        <button type="button" class="cpbd-ae-btn green" onclick="cpbdAeSendReply()">রিপ্লাই</button>
+      </div>
+    </div>
+
+    <!-- 7. Theme & Language Defaults -->
+    <div id="cpbd-ae-pane-ui" class="cpbd-ae-pane">
+      <div class="cpbd-ae-row">
+        <strong>ডিফল্ট থিম (ইউজার অ্যাপ):</strong>
+        <select id="cpbd-ae-def-theme" class="cpbd-ae-select" style="width:140px; margin:0;">
+          <option value="dark">Dark Mode</option>
+          <option value="light">Light Mode</option>
+        </select>
+      </div>
+      <div class="cpbd-ae-row">
+        <strong>ডিফল্ট ভাষা (ইউজার অ্যাপ):</strong>
+        <select id="cpbd-ae-def-lang" class="cpbd-ae-select" style="width:140px; margin:0;">
+          <option value="bn">বাংলা</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+      <button type="button" class="cpbd-ae-btn" onclick="cpbdAeToast('✅ ডিফল্ট থিম ও ভাষা সেভ হয়েছে!')">সেভ করুন</button>
+    </div>
+  </div>
+</div>
+
+<script id="cpbd-admin-extra-script">
+  (function () {
+    let flashOn = true, recOn = true, spinOn = true;
+    const flashDeals = [
+      { title: 'FF 115 Diamonds Flash', oldP: 95, newP: 82 },
+      { title: 'ChatGPT Plus 1M Flash', oldP: 650, newP: 520 },
+      { title: 'PUBG 60 UC Flash', oldP: 125, newP: 105 }
+    ];
+    const gamePacks = [
+      { cat: 'PUBG (UC)', name: '60 UC', price: 115 },
+      { cat: 'COD Mobile', name: '80 CP', price: 120 },
+      { cat: 'MLBB', name: '86 Diamonds', price: 165 }
+    ];
+    const smmPacks = [
+      { cat: 'YouTube', name: '1000 Views', price: 160 },
+      { cat: 'Facebook', name: '1000 Followers', price: 180 },
+      { cat: 'TikTok', name: '1000 Views', price: 60 }
+    ];
+    const spinPrizes = ['+2 পয়েন্ট', '+5 পয়েন্ট', '+10 পয়েন্ট', '৳5 ডিসকাউন্ট', '+15 পয়েন্ট', '৳10 ডিসকাউন্ট'];
+
+    window.cpbdAeToast = function (msg) {
+      const t = document.getElementById('cpbd-ae-toast');
+      if (!t) return;
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(window._cpbdAeT);
+      window._cpbdAeT = setTimeout(() => { t.style.display = 'none'; }, 2800);
+    };
+    
+    const CPBD_ADMIN_RTDB = 'https://my-card-wallat-default-rtdb.firebaseio.com';
+    
+    window.cpbdAeLoadDevices = async function () {
+      const box = document.getElementById('cpbd-dev-list');
+      if (!box) return;
+      box.innerHTML = '<div style="text-align:center;color:#64748b;font-size:12px;">লোড হচ্ছে...</div>';
+      try {
+        const res = await fetch(CPBD_ADMIN_RTDB + '/app_devices.json');
+        const data = await res.json();
+        const list = data ? Object.values(data) : [];
+        const now = Date.now();
+        const sevenDays = 7 * 24 * 60 * 60 * 1000;
+        let active = 0, inactive = 0;
+        list.forEach(d => {
+          const t = Date.parse(d.lastActive || 0) || 0;
+          if (now - t <= sevenDays) active++; else inactive++;
+        });
+        document.getElementById('cpbd-dev-total').textContent = list.length;
+        document.getElementById('cpbd-dev-active').textContent = active;
+        document.getElementById('cpbd-dev-inactive').textContent = inactive;
+        if (!list.length) {
+          box.innerHTML = '<div style="text-align:center;color:#64748b;font-size:12px;padding:10px;">এখনো কোনো ডিভাইস ডেটা আসেনি।</div>';
+          return;
+        }
+        list.sort((a, b) => (Date.parse(b.lastActive || 0) || 0) - (Date.parse(a.lastActive || 0) || 0));
+        box.innerHTML = list.map(d => {
+          const t = Date.parse(d.lastActive || 0) || 0;
+          const isAct = (now - t <= sevenDays);
+          return '<div class="cpbd-ae-row">' +
+            '<div><strong>' + (d.platform || 'Phone') + '</strong> (' + (d.screen || '') + ')<br><span style="color:#64748b;">' + (d.userEmail || 'guest') + ' • ' + (d.lastActive ? new Date(d.lastActive).toLocaleString('en-GB') : '') + '</span></div>' +
+            '<span style="padding:3px 8px;border-radius:999px;font-size:10px;font-weight:700;color:#fff;background:' + (isAct ? '#16a34a' : '#dc2626') + ';">' + (isAct ? 'সক্রিয়' : 'নিষ্ক্রিয়') + '</span></div>';
+        }).join('');
+      } catch (e) {
+        box.innerHTML = '<div style="text-align:center;color:#dc2626;font-size:12px;">ডেটা লোড করা যায়নি।</div>';
+      }
+    };
+
+    window.cpbdAeLoadOrders = async function () {
+      const box = document.getElementById('cpbd-ae-orders-list');
+      if (!box) return;
+      box.innerHTML = '<div style="text-align:center;color:#64748b;font-size:12px;">লোড হচ্ছে...</div>';
+      try {
+        const res = await fetch(CPBD_ADMIN_RTDB + '/app_extra_orders.json');
+        const data = await res.json();
+        const list = data ? Object.entries(data).map(([k, v]) => Object.assign({ id: k }, v)).reverse() : [];
+        if (!list.length) {
+          box.innerHTML = '<div style="text-align:center;color:#64748b;font-size:12px;padding:14px;">এখনো কোনো লাইভ অর্ডার আসেনি।</div>';
+          return;
+        }
+        box.innerHTML = list.map(o => {
+          const st = o.status || 'Pending';
+          const badge = st === 'Approved' ? '#16a34a' : (st === 'Rejected' ? '#dc2626' : '#ca8a04');
+          return '<div class="cpbd-ae-row" style="flex-direction:column;align-items:stretch;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+              '<strong>' + (o.category || '') + ' — ' + (o.item || '') + ' (৳' + (o.price || 0) + ')</strong>' +
+              '<span style="color:#fff;background:' + badge + ';padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;">' + st + '</span>' +
+            '</div>' +
+            '<div style="color:#475569;margin:4px 0;">UID/Link/No: <b>' + (o.target || '') + '</b> | মেথড: ' + (o.paymentMethod || '') + (o.trxId ? ' | TrxID: <b>' + o.trxId + '</b>' : '') + ' | ইউজার: ' + (o.userEmail || 'guest') + '</div>' +
+            '<div style="display:flex;gap:6px;">' +
+              '<button type="button" class="cpbd-ae-btn green" onclick="cpbdAeSetOrderStatus(\x27' + o.id + '\x27, \x27Approved\x27)">Approve</button>' +
+              '<button type="button" class="cpbd-ae-btn red" onclick="cpbdAeSetOrderStatus(\x27' + o.id + '\x27, \x27Rejected\x27)">Reject</button>' +
+            '</div></div>';
+        }).join('');
+      } catch (e) {
+        box.innerHTML = '<div style="text-align:center;color:#dc2626;font-size:12px;">অর্ডার লোড করা যায়নি।</div>';
+      }
+    };
+    window.cpbdAeSetOrderStatus = async function (id, status) {
+      try {
+        await fetch(CPBD_ADMIN_RTDB + '/app_extra_orders/' + id + '.json', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: status })
+        });
+        cpbdAeToast(status === 'Approved' ? '✅ অর্ডার Approved করা হয়েছে!' : '❌ অর্ডার Rejected করা হয়েছে!');
+        cpbdAeLoadOrders();
+      } catch (e) {
+        cpbdAeToast('⚠️ আপডেট করা যায়নি');
+      }
+    };
+
+    window.cpbdAeOpen = function () {
+      document.getElementById('cpbd-admin-extra-modal').classList.add('open');
+      renderAll();
+      cpbdAeLoadOrders();
+    };
+    window.cpbdAeClose = function () {
+      document.getElementById('cpbd-admin-extra-modal').classList.remove('open');
+    };
+    window.cpbdAeTab = function (name, el) {
+      document.querySelectorAll('.cpbd-ae-tab').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.cpbd-ae-pane').forEach(p => p.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('cpbd-ae-pane-' + name).classList.add('active');
+    };
+
+    function renderAll() {
+      const fl = document.getElementById('cpbd-ae-flash-list');
+      fl.innerHTML = flashDeals.map((d, i) =>
+        '<div class="cpbd-ae-row"><div><strong>' + d.title + '</strong> (৳' + d.oldP + ' → <b>৳' + d.newP + '</b>)</div>' +
+        '<button type="button" class="cpbd-ae-btn red" onclick="cpbdAeDelFlash(' + i + ')">মুছুন</button></div>'
+      ).join('');
+      const gl = document.getElementById('cpbd-ae-game-list');
+      gl.innerHTML = gamePacks.map((p, i) =>
+        '<div class="cpbd-ae-row"><div><strong>' + p.cat + '</strong> — ' + p.name + ' (৳' + p.price + ')</div>' +
+        '<button type="button" class="cpbd-ae-btn red" onclick="cpbdAeDelGame(' + i + ')">মুছুন</button></div>'
+      ).join('');
+      const sl = document.getElementById('cpbd-ae-smm-list');
+      sl.innerHTML = smmPacks.map((p, i) =>
+        '<div class="cpbd-ae-row"><div><strong>' + p.cat + '</strong> — ' + p.name + ' (৳' + p.price + ')</div>' +
+        '<button type="button" class="cpbd-ae-btn red" onclick="cpbdAeDelSmm(' + i + ')">মুছুন</button></div>'
+      ).join('');
+      const sp = document.getElementById('cpbd-ae-spin-inputs');
+      sp.innerHTML = spinPrizes.map((p, i) =>
+        '<input class="cpbd-ae-input" id="cpbd-ae-sp-' + i + '" value="' + p + '">'
+      ).join('');
+    }
+
+    window.cpbdAeToggleFlash = function () {
+      flashOn = !flashOn;
+      const b = document.getElementById('cpbd-ae-flash-toggle');
+      b.textContent = flashOn ? 'চালু আছে (ON)' : 'বন্ধ আছে (OFF)';
+      b.className = 'cpbd-ae-btn ' + (flashOn ? 'green' : 'red');
+      cpbdAeToast('ফ্ল্যাশ সেল ' + (flashOn ? 'চালু' : 'বন্ধ') + ' করা হয়েছে');
+    };
+    window.cpbdAeToggleRec = function () {
+      recOn = !recOn;
+      const b = document.getElementById('cpbd-ae-rec-toggle');
+      b.textContent = recOn ? 'চালু আছে (ON)' : 'বন্ধ আছে (OFF)';
+      b.className = 'cpbd-ae-btn ' + (recOn ? 'green' : 'red');
+      cpbdAeToast('মোবাইল রিচার্জ ' + (recOn ? 'চালু' : 'বন্ধ') + ' করা হয়েছে');
+    };
+    let rewardOn = true;
+    window.cpbdAeToggleReward = function () {
+      rewardOn = !rewardOn;
+      const b = document.getElementById('cpbd-ae-reward-toggle');
+      if (b) {
+        b.textContent = rewardOn ? 'চালু আছে (ON)' : 'বন্ধ আছে (OFF)';
+        b.className = 'cpbd-ae-btn ' + (rewardOn ? 'green' : 'red');
+      }
+      cpbdAeToast('ডেইলি রিওয়ার্ড (+10 পয়েন্ট/দিন) ' + (rewardOn ? 'চালু' : 'বন্ধ') + ' করা হয়েছে');
+    };
+    window.cpbdAeToggleSpin = function () {
+      spinOn = !spinOn;
+      const b = document.getElementById('cpbd-ae-spin-toggle');
+      b.textContent = spinOn ? 'চালু আছে (ON)' : 'বন্ধ আছে (OFF)';
+      b.className = 'cpbd-ae-btn ' + (spinOn ? 'green' : 'red');
+      cpbdAeToast('লাকি স্পিন ' + (spinOn ? 'চালু' : 'বন্ধ') + ' করা হয়েছে');
+    };
+    window.cpbdAeAddFlash = function () {
+      const title = document.getElementById('cpbd-ae-flash-title').value.trim();
+      const oldP = Number(document.getElementById('cpbd-ae-flash-old').value || 0);
+      const newP = Number(document.getElementById('cpbd-ae-flash-new').value || 0);
+      if (!title || !newP) return cpbdAeToast('⚠️ অফারের নাম ও দাম দিন');
+      flashDeals.unshift({ title, oldP: oldP || newP, newP });
+      document.getElementById('cpbd-ae-flash-title').value = '';
+      renderAll();
+      cpbdAeToast('✅ ফ্ল্যাশ ডিল যোগ হয়েছে');
+    };
+    window.cpbdAeDelFlash = function (i) { flashDeals.splice(i, 1); renderAll(); cpbdAeToast('🗑️ ডিল মুছে ফেলা হয়েছে'); };
+    window.cpbdAeAddGamePack = function () {
+      const cat = document.getElementById('cpbd-ae-game-cat').value;
+      const name = document.getElementById('cpbd-ae-game-name').value.trim();
+      const price = Number(document.getElementById('cpbd-ae-game-price').value || 0);
+      if (!name || !price) return cpbdAeToast('⚠️ প্যাকের নাম ও দাম দিন');
+      gamePacks.unshift({ cat, name, price });
+      document.getElementById('cpbd-ae-game-name').value = '';
+      renderAll();
+      cpbdAeToast('✅ গেম প্যাক যোগ হয়েছে');
+    };
+    window.cpbdAeDelGame = function (i) { gamePacks.splice(i, 1); renderAll(); cpbdAeToast('🗑️ প্যাক মুছে ফেলা হয়েছে'); };
+    window.cpbdAeAddSmmPack = function () {
+      const cat = document.getElementById('cpbd-ae-smm-cat').value;
+      const name = document.getElementById('cpbd-ae-smm-name').value.trim();
+      const price = Number(document.getElementById('cpbd-ae-smm-price').value || 0);
+      if (!name || !price) return cpbdAeToast('⚠️ সার্ভিসের নাম ও দাম দিন');
+      smmPacks.unshift({ cat, name, price });
+      document.getElementById('cpbd-ae-smm-name').value = '';
+      renderAll();
+      cpbdAeToast('✅ SMM সার্ভিস যোগ হয়েছে');
+    };
+    window.cpbdAeDelSmm = function (i) { smmPacks.splice(i, 1); renderAll(); cpbdAeToast('🗑️ সার্ভিস মুছে ফেলা হয়েছে'); };
+    window.cpbdAeSaveSpin = function () {
+      spinPrizes.forEach((_, i) => {
+        const el = document.getElementById('cpbd-ae-sp-' + i);
+        if (el && el.value.trim()) spinPrizes[i] = el.value.trim();
+      });
+      cpbdAeToast('✅ স্পিন পুরস্কার আপডেট হয়েছে');
+    };
+    window.cpbdAeSendReply = function () {
+      const inp = document.getElementById('cpbd-ae-chat-reply');
+      const txt = (inp.value || '').trim();
+      if (!txt) return;
+      const log = document.getElementById('cpbd-ae-chat-log');
+      const d = document.createElement('div');
+      d.style.marginBottom = '6px';
+      d.style.color = '#16a34a';
+      d.innerHTML = '<strong>Admin:</strong> ' + txt;
+      log.appendChild(d);
+      inp.value = '';
+      log.scrollTop = log.scrollHeight;
+      cpbdAeToast('✅ রিপ্লাই পাঠানো হয়েছে');
+    };
+  })();
+</script>
+
+</body>
+</html>
