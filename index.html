@@ -2102,6 +2102,12 @@ button:disabled {
       </div>
     </div>
     <div id="cpbd-ae-pane-devices" class="cpbd-ae-pane">
+      <div id="cpbd-welcome-bonus-admin" style="background:#ecfdf5;border:1px solid #6ee7b7;border-radius:12px;padding:12px;margin-bottom:12px;">
+        <div style="font-weight:900;font-size:13px;color:#065f46;margin-bottom:4px;">🎁 ৳200 Welcome Bonus কন্ট্রোল (Transfer Only)</div>
+        <div style="font-size:11px;color:#047857;margin-bottom:8px;">নতুন ও পুরনো অ্যাকাউন্টে <b>৳200 বোনাস</b> পাঠাতে নিচের বাটনে চাপ দিন। এই টাকা দিয়ে কোনো কার্ড কেনা যাবে না—শুধু অ্যাপ্রুভড কার্ডে ট্রান্সফার করা যাবে।</div>
+        <button type="button" onclick="cpbdSendWelcomeBonusAll()" style="width:100%;padding:9px 12px;border-radius:10px;border:none;background:#059669;color:#fff;font-weight:800;font-size:12px;cursor:pointer;">🎁 সব অ্যাকাউন্টে ৳200 Welcome Bonus পাঠান</button>
+        <div id="cpbd-wb-status" style="font-size:11px;color:#065f46;margin-top:6px;font-weight:700;"></div>
+      </div>
       <div id="cpbd-dup-device-box" style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:12px;margin-bottom:12px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
           <div style="font-weight:900;font-size:13px;color:#991b1b;">⚠️ একই ফোনে খোলা একাধিক অ্যাকাউন্ট</div>
@@ -2616,6 +2622,39 @@ const origLoadDev = window.cpbdAeLoadDevices;
 if(typeof origLoadDev === "function"){
   window.cpbdAeLoadDevices = function(){ origLoadDev(); cpbdLoadDupDevices(); };
 }
+</script>
+
+
+<script id="cpbd-welcome-bonus-admin-js">
+window.cpbdSendWelcomeBonusAll = function(){
+  if(!confirm("যাদের অ্যাকাউন্টে এখনো Welcome Bonus যায়নি, তাদের সবার অ্যাকাউন্টে ৳200 (শুধু কার্ডে ট্রান্সফারযোগ্য) পাঠাবেন?")) return;
+  const st = document.getElementById("cpbd-wb-status");
+  if(st) st.textContent = "পাঠানো হচ্ছে...";
+  const RTDB = "https://zenpay-bd-live-default-rtdb.asia-southeast1.firebasedatabase.app";
+  fetch(RTDB + "/app_users.json")
+    .then(r => r.json())
+    .then(users => {
+      users = users || {};
+      const keys = Object.keys(users).filter(k => {
+        const u = users[k] || {};
+        return !u.welcomeBonusGiven && !u.banned && !u.isBanned;
+      });
+      if(!keys.length){
+        if(st) st.textContent = "সব অ্যাকাউন্টেই ইতিমধ্যেই ৳200 Welcome Bonus পাঠানো হয়েছে! ✅";
+        return;
+      }
+      return Promise.all(keys.map(k =>
+        fetch(RTDB + "/app_users/" + k + ".json", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ welcomeBonus: 200, welcomeBonusGiven: true, welcomeBonusTransferOnly: true })
+        })
+      )).then(() => {
+        if(st) st.textContent = "সফল! মোট " + keys.length + "টি অ্যাকাউন্টে ৳200 Welcome Bonus পাঠানো হয়েছে। 🎉";
+      });
+    })
+    .catch(err => { if(st) st.textContent = "সমস্যা: " + err.message; });
+};
 </script>
 
 </body>
