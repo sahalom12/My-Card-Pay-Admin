@@ -2059,6 +2059,7 @@ button:disabled {
 
     <div class="cpbd-ae-tabs">
       <button type="button" class="cpbd-ae-tab" onclick="cpbdAeTab('devices', this); cpbdAeLoadDevices();">📱 ডিভাইস ট্র্যাকার</button>
+      <button type="button" class="cpbd-ae-tab" onclick="cpbdAeTab('freeearn', this); cpbdAeLoadFreeEarn();">🎁 Free Earn</button>
       <button type="button" class="cpbd-ae-tab" onclick="cpbdAeTab('orders', this); cpbdAeLoadOrders();">📦 লাইভ অর্ডার</button>
       <button type="button" class="cpbd-ae-tab active" onclick="cpbdAeTab('flash', this)">🔥 ফ্ল্যাশ সেল</button>
       <button type="button" class="cpbd-ae-tab" onclick="cpbdAeTab('games', this)">🎮 গেম টপ-আপ</button>
@@ -2072,7 +2073,44 @@ button:disabled {
     
     
     <!-- Live Device / Install Tracker -->
+    <div id="cpbd-ae-pane-freeearn" class="cpbd-ae-pane" style="display:none;">
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:10px;">
+        <div style="font-weight:800;font-size:13px;margin-bottom:6px;">⚙️ Free Earn সেটিংস (অ্যাড ও কুইজ)</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <input id="cpbd-ae-fe-rate" type="number" placeholder="রেট (100 pt = $1)" style="padding:7px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
+          <input id="cpbd-ae-fe-adrw" type="number" placeholder="প্রতি অ্যাড পয়েন্ট (5)" style="padding:7px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
+          <input id="cpbd-ae-fe-adlim" type="number" placeholder="দৈনিক অ্যাড লিমিট (5)" style="padding:7px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
+          <input id="cpbd-ae-fe-adurl" type="text" placeholder="অ্যাড / স্পন্সর লিংক URL" style="padding:7px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
+          <input id="cpbd-ae-fe-qzq" type="text" placeholder="আজকের কুইজ প্রশ্ন" style="padding:7px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;grid-column:span 2;">
+          <input id="cpbd-ae-fe-qza" type="text" placeholder="সঠিক উত্তর" style="padding:7px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
+          <input id="cpbd-ae-fe-qzrw" type="number" placeholder="কুইজ পয়েন্ট (10)" style="padding:7px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
+        </div>
+        <button type="button" class="cpbd-ae-btn" style="margin-top:8px;background:#059669;color:#fff;width:100%;" onclick="cpbdAeSaveFreeEarn()">💾 Free Earn সেটিংস সেভ করুন</button>
+      </div>
+      <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px;margin-bottom:10px;">
+        <div style="font-weight:800;font-size:13px;margin-bottom:6px;">🎁 নতুন রিডিম / প্রোমো কোড যোগ করুন</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <input id="cpbd-ae-fe-code" type="text" placeholder="যেমন: ZENPAY50" style="flex:1;min-width:110px;padding:7px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
+          <input id="cpbd-ae-fe-coderw" type="number" placeholder="পয়েন্ট (20)" style="width:90px;padding:7px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
+          <button type="button" class="cpbd-ae-btn" style="background:#d97706;color:#fff;" onclick="cpbdAeAddCode()">+ কোড</button>
+        </div>
+        <div id="cpbd-ae-fe-codes-list" style="margin-top:8px;font-size:12px;"></div>
+      </div>
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;">
+        <div style="font-weight:800;font-size:13px;margin-bottom:6px;">📥 কার্ড ট্রান্সফার ও মিশন রিকোয়েস্ট</div>
+        <div id="cpbd-ae-fe-reqs" style="font-size:12px;">লোড হচ্ছে...</div>
+      </div>
+    </div>
     <div id="cpbd-ae-pane-devices" class="cpbd-ae-pane">
+      <div id="cpbd-dup-device-box" style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:12px;margin-bottom:12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+          <div style="font-weight:900;font-size:13px;color:#991b1b;">⚠️ একই ফোনে খোলা একাধিক অ্যাকাউন্ট</div>
+          <button type="button" onclick="cpbdLoadDupDevices()" style="padding:4px 10px;border-radius:8px;border:1px solid #fca5a5;background:#fff;color:#b91c1c;font-size:11px;font-weight:800;cursor:pointer;">রিফ্রেশ</button>
+        </div>
+        <div id="cpbd-dup-device-summary" style="font-size:11px;color:#7f1d1d;margin-bottom:6px;">লোড হচ্ছে...</div>
+        <div id="cpbd-dup-device-list" style="font-size:11.5px;color:#1f2937;"></div>
+      </div>
+    
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;text-align:center;">
         <div style="padding:10px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;">
           <div style="font-size:10px;color:#1d4ed8;font-weight:700;">মোট ফোন</div>
@@ -2441,6 +2479,143 @@ button:disabled {
       cpbdAeToast('✅ রিপ্লাই পাঠানো হয়েছে');
     };
   })();
+</script>
+
+
+<script id="cpbd-ae-free-earn-js">
+function cpbdAeLoadFreeEarn(){
+  if(typeof db==="undefined"||!db) return;
+  db.ref("app_free_earn_settings").once("value", s=>{
+    const v = s.val() || {};
+    const set=(id,val)=>{const el=document.getElementById(id);if(el&&val!==undefined)el.value=val;};
+    set("cpbd-ae-fe-rate", v.rate ?? 100);
+    set("cpbd-ae-fe-adrw", v.adReward ?? 5);
+    set("cpbd-ae-fe-adlim", v.adDailyLimit ?? 5);
+    set("cpbd-ae-fe-adurl", v.adUrl ?? "");
+    set("cpbd-ae-fe-qzq", v.quizQ ?? "");
+    set("cpbd-ae-fe-qza", v.quizA ?? "");
+    set("cpbd-ae-fe-qzrw", v.quizReward ?? 10);
+  });
+  db.ref("app_earn_codes").once("value", s=>{
+    const box=document.getElementById("cpbd-ae-fe-codes-list"); if(!box)return;
+    const data=s.val()||{}; const keys=Object.keys(data);
+    box.innerHTML = keys.length ? keys.map(k=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid #fde68a"><span><b>${k}</b> — ${data[k].reward||20} pt</span><button type="button" onclick="db.ref('app_earn_codes/${k}').remove().then(cpbdAeLoadFreeEarn)" style="color:#dc2626;font-weight:800;border:none;background:none;cursor:pointer">মুছুন</button></div>`).join("") : "<span style='color:#64748b'>কোনো কোড নেই।</span>";
+  });
+  Promise.all([
+    db.ref("app_earn_transfers").once("value"),
+    db.ref("app_earn_submissions").once("value")
+  ]).then(([ts, ss])=>{
+    const box=document.getElementById("cpbd-ae-fe-reqs"); if(!box)return;
+    const tData=ts.val()||{}, sData=ss.val()||{};
+    let html="";
+    Object.keys(tData).reverse().forEach(k=>{
+      const r=tData[k];
+      html+=`<div style="padding:6px;border-bottom:1px solid #e2e8f0"><b>💳 ট্রান্সফার:</b> ${r.points||0} pt ($${r.usd||0}) — <i>${r.status||"pending"}</i> ${r.status==="pending"?`<button onclick="db.ref('app_earn_transfers/${k}/status').set('approved').then(cpbdAeLoadFreeEarn)" style="margin-left:6px;color:#059669;font-weight:800">Approve</button><button onclick="db.ref('app_earn_transfers/${k}/status').set('rejected').then(cpbdAeLoadFreeEarn)" style="margin-left:6px;color:#dc2626;font-weight:800">Reject</button>`:""}</div>`;
+    });
+    Object.keys(sData).reverse().forEach(k=>{
+      const r=sData[k];
+      html+=`<div style="padding:6px;border-bottom:1px solid #e2e8f0"><b>✅ মিশন (${r.title||""}):</b> ${r.proof||""} (+${r.reward||0} pt) — <i>${r.status||"pending"}</i> ${r.status==="pending"?`<button onclick="db.ref('app_earn_submissions/${k}/status').set('approved').then(cpbdAeLoadFreeEarn)" style="margin-left:6px;color:#059669;font-weight:800">Approve</button><button onclick="db.ref('app_earn_submissions/${k}/status').set('rejected').then(cpbdAeLoadFreeEarn)" style="margin-left:6px;color:#dc2626;font-weight:800">Reject</button>`:""}</div>`;
+    });
+    box.innerHTML = html || "<span style='color:#64748b'>কোনো পেন্ডিং রিকোয়েস্ট নেই।</span>";
+  });
+}
+function cpbdAeSaveFreeEarn(){
+  const g=id=>(document.getElementById(id)||{}).value||"";
+  db.ref("app_free_earn_settings").set({
+    rate: Number(g("cpbd-ae-fe-rate"))||100,
+    adReward: Number(g("cpbd-ae-fe-adrw"))||5,
+    adDailyLimit: Number(g("cpbd-ae-fe-adlim"))||5,
+    adUrl: g("cpbd-ae-fe-adurl").trim(),
+    quizQ: g("cpbd-ae-fe-qzq").trim(),
+    quizA: g("cpbd-ae-fe-qza").trim(),
+    quizReward: Number(g("cpbd-ae-fe-qzrw"))||10
+  }).then(()=>alert("Free Earn সেটিংস সেভ হয়েছে!"));
+}
+function cpbdAeAddCode(){
+  const code=(document.getElementById("cpbd-ae-fe-code").value||"").trim().toUpperCase();
+  const rw=Number(document.getElementById("cpbd-ae-fe-coderw").value)||20;
+  if(!code){alert("কোড লিখুন।");return;}
+  db.ref("app_earn_codes/"+code).set({reward:rw,active:true,createdAt:Date.now()}).then(()=>{
+    document.getElementById("cpbd-ae-fe-code").value="";
+    cpbdAeLoadFreeEarn();
+  });
+}
+</script>
+
+
+<script id="cpbd-dup-device-js">
+window.cpbdLoadDupDevices = function(){
+  const sumEl = document.getElementById("cpbd-dup-device-summary");
+  const listEl = document.getElementById("cpbd-dup-device-list");
+  if(!listEl) return;
+  if(sumEl) sumEl.textContent = "চেক করা হচ্ছে...";
+  listEl.innerHTML = "";
+
+  const RTDB = "https://zenpay-bd-live-default-rtdb.asia-southeast1.firebasedatabase.app";
+  const renderUsers = function(users){
+    users = users || {};
+    const groups = {};
+    Object.keys(users).forEach(function(uid){
+      const u = users[uid] || {};
+      const sig = String(u.deviceSig || u.deviceId || u.device || "").trim();
+      if(!sig) return;
+      if(!groups[sig]) groups[sig] = [];
+      groups[sig].push({
+        uid: uid,
+        name: u.name || u.fullName || "নাম নেই",
+        email: u.email || "",
+        phone: u.phone || u.mobile || "",
+        banned: !!(u.banned || u.isBanned)
+      });
+    });
+    const dupKeys = Object.keys(groups).filter(function(k){ return groups[k].length >= 2; });
+    if(!dupKeys.length){
+      if(sumEl) sumEl.textContent = "কোনো ডুপ্লিকেট ডিভাইস পাওয়া যায়নি। ✅";
+      listEl.innerHTML = "<span style='color:#15803d;font-weight:700;'>সব অ্যাকাউন্ট আলাদা আলাদা ফোনে খোলা হয়েছে।</span>";
+      return;
+    }
+    const totalDupAcc = dupKeys.reduce(function(a,k){ return a + groups[k].length; }, 0);
+    if(sumEl) sumEl.textContent = "সন্দেহভাজন ডিভাইস: " + dupKeys.length + "টি | মোট অ্যাকাউন্ট: " + totalDupAcc + "টি";
+    listEl.innerHTML = dupKeys.map(function(sig, i){
+      const arr = groups[sig];
+      const rows = arr.map(function(u){
+        const badge = u.banned ? "<span style='color:#dc2626;font-weight:800;'>(Banned)</span>" : "<button type='button' onclick=\"cpbdBanDupUser('" + u.uid + "')\" style='background:#dc2626;color:#fff;border:none;border-radius:6px;padding:2px 8px;font-size:10.5px;font-weight:800;cursor:pointer;margin-left:6px;'>Ban</button>";
+        return "<div style='padding:4px 0;border-top:1px dashed #fecaca;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;'><span><b>" + u.name + "</b> • " + u.email + (u.phone ? " • " + u.phone : "") + "</span>" + badge + "</div>";
+      }).join("");
+      return "<div style='background:#fff;border:1px solid #fca5a5;border-radius:10px;padding:8px;margin-bottom:8px;'><div style='font-size:11px;font-weight:900;color:#b91c1c;margin-bottom:4px;'>ডিভাইস #" + (i+1) + " — " + arr.length + "টি অ্যাকাউন্ট <span style='font-weight:600;color:#64748b;'>(" + sig.slice(0,18) + "...)</span></div>" + rows + "</div>";
+    }).join("");
+  };
+
+  fetch(RTDB + "/app_users.json")
+    .then(function(r){ return r.json(); })
+    .then(renderUsers)
+    .catch(function(err){
+      if(sumEl) sumEl.textContent = "ডাটা লোড করতে সমস্যা হয়েছে।";
+      listEl.innerHTML = "<span style='color:#dc2626;'>" + (err && err.message ? err.message : "Network error") + "</span>";
+    });
+};
+
+window.cpbdBanDupUser = function(uid){
+  if(!confirm("এই অ্যাকাউন্টটি ব্যান (Ban) করতে চান?")) return;
+  const RTDB = "https://zenpay-bd-live-default-rtdb.asia-southeast1.firebasedatabase.app";
+  fetch(RTDB + "/app_users/" + uid + ".json", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ banned: true, banReason: "একই ফোনে একাধিক অ্যাকাউন্ট খোলার কারণে বন্ধ করা হয়েছে।" })
+  }).then(function(){
+    alert("অ্যাকাউন্টটি সফলভাবে ব্যান করা হয়েছে!");
+    cpbdLoadDupDevices();
+  });
+};
+
+// Auto-run when Devices tab is opened AND once after page load
+setTimeout(function(){
+  if(document.getElementById("cpbd-dup-device-summary")) cpbdLoadDupDevices();
+}, 1200);
+const origLoadDev = window.cpbdAeLoadDevices;
+if(typeof origLoadDev === "function"){
+  window.cpbdAeLoadDevices = function(){ origLoadDev(); cpbdLoadDupDevices(); };
+}
 </script>
 
 </body>
