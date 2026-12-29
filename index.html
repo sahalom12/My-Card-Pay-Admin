@@ -499,6 +499,10 @@ button:disabled {
           <label class="text-[11px] font-bold text-purple-800">ডিসকাউন্ট টাকা (৳)</label>
           <input id="input-coupon-discount" type="number" min="0" value="0" placeholder="50" class="w-full border bg-white p-2 rounded-lg text-xs mt-1 font-bold">
         </div>
+        <div class="sm:col-span-2">
+          <label class="text-[11px] font-bold text-purple-800">কোন কার্ডে প্রযোজ্য? (নির্দিষ্ট কার্ড সিলেক্ট করলে অন্য কোনো কার্ডে কাজ করবে না)</label>
+          <input id="input-coupon-card" type="text" placeholder="যেমন: Master Card / Visa Card (খালি রাখলে সব কার্ডে চলবে)" class="w-full border bg-white p-2 rounded-lg text-xs mt-1 font-bold">
+        </div>
       </div>
     </div>
   </div>
@@ -814,6 +818,8 @@ button:disabled {
     if (cCode) cCode.value = s.couponCode || "";
     const cDisc = document.getElementById("input-coupon-discount");
     if (cDisc) cDisc.value = s.couponDiscount !== undefined ? s.couponDiscount : 0;
+    const cCard = document.getElementById("input-coupon-card");
+    if (cCard) cCard.value = s.couponCard || "";
 
     const rToggle = document.getElementById("toggle-referral");
     if (rToggle) rToggle.checked = s.referralEnabled !== false;
@@ -939,6 +945,7 @@ button:disabled {
       couponEnabled: !!document.getElementById("toggle-coupon")?.checked,
       couponCode: (document.getElementById("input-coupon-code")?.value || "").trim().toUpperCase(),
       couponDiscount: Math.max(0, Number(document.getElementById("input-coupon-discount")?.value || 0)),
+      couponCard: (document.getElementById("input-coupon-card")?.value || "").trim(),
       referralEnabled: document.getElementById("toggle-referral")?.checked !== false,
       referralBonusUSD: Math.max(0, Number(document.getElementById("input-referral-bonus-usd")?.value || 4)),
       referralRequireDeposit: document.getElementById("toggle-ref-require-deposit")?.checked !== false
